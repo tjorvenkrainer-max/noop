@@ -189,11 +189,16 @@ jobs:
   ios:
     needs: meta
     # iOS 26 Liquid Glass (glassEffect) needs the iOS 26 SDK → Xcode 26. macos-15 carries it beside its
-    # default Xcode, and gets a runner where macos-26 jobs were dropped after 15 minutes in the queue.
-    runs-on: macos-15
+    # default Xcode. ARM runners run short at times and queued jobs are then dropped after 15 minutes, so the
+    # Intel image builds the same app alongside; whichever finishes uploads the .ipa.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - name: Install XcodeGen
