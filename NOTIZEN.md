@@ -1,4 +1,4 @@
-# Notizen zur privaten iPhone-Version (Branch `tjorven-app`)
+# Notizen zur privaten iPhone-Version „Tjorvens App“ (Branch `claude/project-thread-9yvuze`)
 
 ## Kurzfassung
 
@@ -13,13 +13,13 @@
 1. **Vor dem Update:** In NOOP ein Backup machen. Dann die .ipa mit AltStore über die alte App installieren, die alte nicht löschen.
 2. **Uhr:** WHOOP verbinden, „Geräte“ öffnen. Steht dort „Uhr stimmt“? Sonst „Uhr neu stellen“ tippen.
 3. **Offline-Speicher:** Bluetooth am iPhone 30 Minuten ausschalten, WHOOP tragen, wieder einschalten. Ist der Puls dieser Zeit später da? Das ist der wichtigste Test.
-4. **Wecker:** Tagsüber einen Wecker auf in 5 Minuten stellen, iPhone gesperrt. Prüfe „Wecker bestätigt“, die Vibration und das Klingeln.
-5. **Wecker ohne WHOOP:** Dasselbe mit WHOOP außer Reichweite. Der Schalter „Auch auf diesem iPhone klingeln“ muss an sein. Das iPhone muss klingeln.
+4. **Wecker:** Tagsüber einen Wecker auf in 5 Minuten stellen, iPhone gesperrt. Prüfe „Wecker bestätigt“ und die Vibration.
+5. **Schlafenszeichen:** Mehr > Wecker öffnen, „Jetzt ausprobieren“ tippen. Vibriert der Whoop, kommt die Nachricht? Dann um 21:00 mit gesperrtem iPhone.
 6. **Kurzbefehl:** `KURZBEFEHL.md` folgen, zuerst nur Schlaf. Zweimal starten: Die Werte dürfen sich nicht verdoppeln.
 7. **Morgens:** Stimmen Schlaf, Erholung, HRV und Ruhepuls in der Morgenkarte? Steht die richtige Quelle dabei?
-8. **Erinnerung:** Beim Wecker das Schlafziel prüfen (9 Stunden) und die Abend-Erinnerung einschalten.
+8. **Auslassen:** „Morgen auslassen“ tippen. Steht als nächster Wecker der Tag danach da?
 
-Verlass dich erst auf den Wecker, wenn Test 4 und 5 geklappt haben. Lass bis dahin den normalen iPhone-Wecker an.
+Verlass dich erst auf den Wecker, wenn Test 4 geklappt hat. Lass bis dahin den normalen iPhone-Wecker an.
 
 Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-Karte unter „Geräte“.
 
@@ -31,6 +31,17 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - **5 Morgenansicht:** Karte oben auf „Heute“. Fehlt ein Wert, steht dort „Keine Daten“. Ein Schnitt erscheint ab 5 Nächten.
 - **6 Erinnerung und Akku:** Beides gab es schon. Die Schlaferinnerung richtet sich jetzt nach dem Wecker und dem Schlafziel (einstellbar, Vorgabe 9 Stunden), muss aber beim Wecker eingeschaltet werden. Die Akkuwarnung kommt auf dem iPhone bei 20 % statt 15 %.
 - **7 Aufräumen:** Die Karte „Recovery Vitals“ ist ausgeblendet, weil Morgenkarte und Kennzahlen dieselben Werte zeigen. Sie lässt sich unter „Anpassen“ zurückholen. Die leere Trainingskarte entfällt, die Abstände sind größer.
+
+## Große Überarbeitung vom 25.12.2026 (Branch `claude/project-thread-9yvuze`), auf dem Gerät ungetestet
+- **Watch und Whoop füllen sich die Lücken:** Hat der Whoop eine Nacht nicht oder mindestens 60 Minuten weniger als die Watch, gilt die ganze Nacht der Watch, sonst immer der Whoop. Von Hand korrigierte Nächte bleiben. Watch-HRV (SDNN) fließt nie in die Whoop-Reihe (RMSSD), deshalb gibt es für eine reine Watch-Nacht keine Erholung. (`WatchNight.swift`)
+- **Kurzbefehl:** Ein Textbaustein statt Schleifen, siehe `KURZBEFEHL.md`. Das alte Format geht weiter.
+- **Wecker:** Eigene Seite fürs iPhone (`AlarmPlanView.swift`): nächster Wecker, „Morgen auslassen“, „Nur morgen andere Uhrzeit“, Plan pro Wochentag. Ausnahmen gelten pro Datum (`AlarmExceptions.swift`) und verfallen von selbst. Vorgabe ohne frühere Einstellung: Mo bis Fr 6:50, ausgeschaltet. Klingeln am iPhone ist aus, das macht die Uhr-App.
+- **Whoop-Wecker mit Reserve:** Meldet das Band 10 Sekunden nach der Weckzeit keinen eigenen Alarm, lässt die laufende App es vibrieren (sechsmal, alle 8 Sekunden). Doppelt aufs Band tippen oder die App öffnen beendet das.
+- **Schlafenszeichen:** Jeden Tag 21:00, einstellbar. Die Mitteilung hält iOS bereit, die Vibration schickt die laufende App, höchstens 30 Minuten zu spät. Ersetzt die Erinnerung, die aus Weckzeit und Schlafziel berechnet war. (`BedtimeSignal.swift`)
+- **„Protokoll teilen“:** Der Knopf wartete ohne Anzeige auf alle Messreihen der letzten zwei Wochen. Jetzt zeigt er „Wird vorbereitet…“, wartet höchstens 5 Sekunden und meldet einen Fehler. Dass genau das die Ursache war, ist nicht bewiesen.
+- **Kurzes Tagebuch:** Fünf Fragen unter Mehr > Erweitert, gespeichert wie im ausführlichen Tagebuch. Der Vergleich mit der Erholung erscheint ab 5 Nächten mit und 5 ohne.
+- **Sonst:** Name „Tjorvens App“ (Bundle-ID unverändert, sonst gingen die Daten verloren), Mond-Symbol, kürzeres Menü mit „Erweitert“, Wochenrückblick, Widget „Schlaf und Erholung“, Nachtbild auf allen Seiten im dunklen Modus.
+- Neue Texte gibt es nur auf Englisch und Deutsch, Android ist nicht nachgezogen. Die Prüfungen dafür (`i18n_audit`, Paritäts-Liste) sind deshalb rot.
 
 ## Neue Startseite „Nachthimmel“ (Branch `startseite-nachthimmel`), im Simulator geprüft, auf dem Gerät ungetestet
 - Oben links steht auf „Heute“ der Name „Tjorven“ statt des Seitentitels (`ownerName` in `LiquidTodayView.swift`), an früheren Tagen weiter der Tag.

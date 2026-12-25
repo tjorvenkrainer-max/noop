@@ -119,7 +119,8 @@ extension WidgetSnapshot {
             stressDay: stress?.day ?? storedStress?.stressDay,
             sleepMin: lastNight,
             sleepGoalMin: WindDownNudge.sleepNeedMinutes,
-            sleepDay: localDayNumber(now)
+            sleepDay: localDayNumber(now),
+            recoveryDay: day?.day == todayKey ? localDayNumber(now) : nil
         )
         saveAndReloadIfChanged(snap)
     }

@@ -45,6 +45,14 @@ public struct WidgetSnapshot: Codable, Equatable {
     public var sleepMin: Int?
     public var sleepGoalMin: Int?
     public var sleepDay: Int?
+    /// The local day `recovery` was measured on. The score is carried over from the last scored day, which a
+    /// widget speaking of "this morning" must not do.
+    public var recoveryDay: Int?
+
+    /// This morning's recovery, or nil while `recovery` is an older one.
+    public func recoveryToday(now: Date = Date(), calendar: Calendar = .current) -> Int? {
+        recoveryDay == WidgetSnapshot.localDayNumber(now, calendar: calendar) ? recovery : nil
+    }
 
     /// Last night's minutes, or nil once the day they belong to is over.
     public func sleepToday(now: Date = Date(), calendar: Calendar = .current) -> Int? {
@@ -56,7 +64,8 @@ public struct WidgetSnapshot: Codable, Equatable {
                 effortDisplay: String? = nil, effortWhoop: Bool? = nil,
                 hrSeries: [HrPoint]? = nil, stressSeries: [StressPoint]? = nil,
                 stressDay: Int? = nil,
-                sleepMin: Int? = nil, sleepGoalMin: Int? = nil, sleepDay: Int? = nil) {
+                sleepMin: Int? = nil, sleepGoalMin: Int? = nil, sleepDay: Int? = nil,
+                recoveryDay: Int? = nil) {
         self.recovery = recovery
         self.bpm = bpm
         self.batteryPct = batteryPct
@@ -74,6 +83,7 @@ public struct WidgetSnapshot: Codable, Equatable {
         self.sleepMin = sleepMin
         self.sleepGoalMin = sleepGoalMin
         self.sleepDay = sleepDay
+        self.recoveryDay = recoveryDay
     }
 
     /// The curve to DRAW: what was published, unless it belongs to a day that is over.
@@ -161,7 +171,8 @@ public struct WidgetSnapshot: Codable, Equatable {
         WidgetSnapshot(recovery: 72, bpm: 58, batteryPct: 84, bonded: true, updated: Date(),
                        effort: 38, rest: 81, hrv: 64, restingHr: 52,
                        effortDisplay: "38", effortWhoop: false,
-                       sleepMin: 465, sleepGoalMin: 540, sleepDay: localDayNumber(Date()))
+                       sleepMin: 465, sleepGoalMin: 540, sleepDay: localDayNumber(Date()),
+                       recoveryDay: localDayNumber(Date()))
     }
 
     /// Honest runtime state when the app has not published a readable snapshot yet. Unlike
@@ -247,6 +258,7 @@ public struct WidgetSnapshot: Codable, Equatable {
             || previous.sleepMin != next.sleepMin
             || previous.sleepGoalMin != next.sleepGoalMin
             || previous.sleepDay != next.sleepDay
+            || previous.recoveryDay != next.recoveryDay
     }
 
     /// A live-only update may reuse score fields only within the same local calendar day. At rollover,

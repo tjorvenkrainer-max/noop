@@ -10,18 +10,19 @@ struct SleepRecoveryWidgetView: View {
 
     private var snap: WidgetSnapshot { entry.snapshot }
     private var sleep: Int? { snap.sleepToday(now: entry.date) }
+    private var recovery: Int? { snap.recoveryToday(now: entry.date) }
     private var goalShare: Double {
         guard let sleep, let goal = snap.sleepGoalMin, goal > 0 else { return 0 }
         return min(1, Double(sleep) / Double(goal))
     }
     private var recoveryColor: Color {
-        snap.recovery.map { StrandPalette.recoveryColor(Double($0)) } ?? StrandPalette.textTertiary
+        recovery.map { StrandPalette.recoveryColor(Double($0)) } ?? StrandPalette.textTertiary
     }
 
     static func duration(_ minutes: Int?) -> String {
         minutes.map { "\($0 / 60) h \($0 % 60) min" } ?? "–"
     }
-    private var recoveryText: String { snap.recovery.map { "\($0) %" } ?? "–" }
+    private var recoveryText: String { recovery.map { "\($0) %" } ?? "–" }
 
     var body: some View {
         content
@@ -70,7 +71,7 @@ struct SleepRecoveryWidgetView: View {
     }
 
     private var recoveryBlock: some View {
-        block("Charge", recoveryText, recoveryColor, share: Double(snap.recovery ?? 0) / 100, bar: recoveryColor)
+        block("Charge", recoveryText, recoveryColor, share: Double(recovery ?? 0) / 100, bar: recoveryColor)
     }
 
     private func block(_ title: LocalizedStringKey, _ value: String, _ tint: Color,

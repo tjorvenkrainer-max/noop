@@ -60,6 +60,18 @@ final class WidgetSnapshotTests: XCTestCase {
                        effortDisplay: "38", effortWhoop: false)
     }
 
+    /// The sleep and recovery widget speaks of last night and this morning, so an older value is a dash.
+    func testSleepAndRecoveryLapseWithTheirDay() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000), today = WidgetSnapshot.localDayNumber(now)
+        var snap = renderedSnapshot()
+        snap.sleepMin = 400; snap.sleepDay = today; snap.recoveryDay = today
+        XCTAssertEqual(snap.sleepToday(now: now), 400)
+        XCTAssertEqual(snap.recoveryToday(now: now), 72)
+        snap.recoveryDay = nil
+        XCTAssertNil(snap.recoveryToday(now: now), "carried over from an earlier day")
+        XCTAssertNil(snap.sleepToday(now: now.addingTimeInterval(86_400)))
+    }
+
     func testRenderedContentFirstPublishAlwaysChanges() {
         XCTAssertTrue(WidgetSnapshot.renderedContentChanged(from: nil, to: renderedSnapshot()))
     }
