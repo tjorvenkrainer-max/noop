@@ -1723,6 +1723,7 @@ final class AppModel: ObservableObject {
     /// The iPhone's own wake beside the strap buzz. Scheduled whether or not a strap is connected.
     private func applyPhoneAlarm(overrides: [Int: Int], enabled: Bool) {
         #if os(iOS)
+        WindDownNudge.refresh()   // the bedtime reminder counts back from this alarm
         let minutes = behavior.smartAlarmMinutes
         let weekdays = behavior.smartAlarmWeekdays
         let log: (String) -> Void = { [weak self] line in Task { @MainActor in self?.live.append(log: line) } }

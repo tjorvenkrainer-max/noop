@@ -141,8 +141,9 @@ enum BodyVitalSigns {
 
         // Resolve one metric to a per-day series, taking the FIRST source (by precedence) that carries
         // a value for each day — imported wins over computed wins over Apple, per `vitalPrecedence`.
-        func points(key: String, _ value: (DailyMetric) -> Double?) -> [VitalPoint] {
-            let allowedSources = DailyMetricSource.vitalPrecedence(for: key)
+        func points(key: String, only include: (DailyMetricSource) -> Bool = { _ in true },
+                    _ value: (DailyMetric) -> Double?) -> [VitalPoint] {
+            let allowedSources = DailyMetricSource.vitalPrecedence(for: key).filter(include)
             var byDay: [String: VitalPoint] = [:]
             for source in allowedSources {
                 for row in sourceRows where row.source == source {
@@ -194,7 +195,10 @@ enum BodyVitalSigns {
             return (Double(r) + Double(i)) / 2.0
         }
         let rhrPoints = points(key: "rhr") { $0.restingHr.map(Double.init) }
-        let hrvPoints = points(key: "hrv", \.avgHrv)
+        // One HRV method per read-out: the strap reports RMSSD, Apple SDNN. The displayed night decides which,
+        // and only nights of that same method feed its band and its trail.
+        let hrvFromApple = latest(points(key: "hrv", \.avgHrv))?.source == .appleHealth
+        let hrvPoints = points(key: "hrv", only: { ($0 == .appleHealth) == hrvFromApple }, \.avgHrv)
         let skinPoints = points(key: "skin", \.skinTempDevC)
         // #1636: the night's ABSOLUTE, when the strap measured one. Nights scored before that column
         // shipped carry only the deviation and refill on the next scoring pass, so this is empty until

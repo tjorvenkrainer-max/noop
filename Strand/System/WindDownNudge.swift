@@ -30,8 +30,37 @@ enum WindDownNudge {
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: K.enabled) }
 
     static var sleepNeedMinutes: Int {
-        let v = UserDefaults.standard.object(forKey: K.sleepNeed) as? Int ?? 8 * 60
+        #if os(iOS)
+        let fallback = 9 * 60
+        #else
+        let fallback = 8 * 60
+        #endif
+        let v = UserDefaults.standard.object(forKey: K.sleepNeed) as? Int ?? fallback
         return min(max(v, 5 * 60), 11 * 60)
+    }
+
+    /// The sleep goal. One number feeds both the bedtime reminder and the morning card.
+    static func setSleepNeedMinutes(_ minutes: Int) {
+        UserDefaults.standard.set(min(max(minutes, 5 * 60), 11 * 60), forKey: K.sleepNeed)
+        refresh()
+    }
+
+    /// On iPhone an armed alarm IS the wake time, so there is no second time to keep in step with it.
+    static var followsAlarm: Bool {
+        #if os(iOS)
+        return UserDefaults.standard.bool(forKey: "behavior.smartAlarmEnabled")
+        #else
+        return false
+        #endif
+    }
+
+    /// Re-plan the reminder after the alarm or the goal changed. Does nothing while it is off.
+    static func refresh() { if isEnabled { schedule() } }
+
+    /// How long before waking the reminder fires, as "9h 30m".
+    static var beforeWakeLabel: String {
+        let total = sleepNeedMinutes + leadMinutes
+        return "\(total / 60)h \(total % 60)m"
     }
 
     static var leadMinutes: Int {
@@ -40,7 +69,8 @@ enum WindDownNudge {
     }
 
     static var wakeMinutes: Int {
-        let v = UserDefaults.standard.object(forKey: K.wake) as? Int ?? 7 * 60   // 07:00
+        let key = followsAlarm ? "behavior.smartAlarmMinutes" : K.wake
+        let v = UserDefaults.standard.object(forKey: key) as? Int ?? 7 * 60   // 07:00
         return min(max(v, 0), 24 * 60 - 1)
     }
 

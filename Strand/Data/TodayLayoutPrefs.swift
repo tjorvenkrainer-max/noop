@@ -72,6 +72,13 @@ enum TodayLayoutPrefs {
     static let orderKey = "today.sectionOrder"
     /// UserDefaults key — a comma-joined list of explicitly hidden `TodaySection` rawValues.
     static let hiddenKey = "today.hiddenSections"
+    /// Hidden until the wearer changes the layout. On iPhone the morning card and the key metrics already show
+    /// every figure of the recovery-vitals card, so it starts hidden; Customise brings it back.
+    #if os(iOS)
+    static let defaultHidden = "recoveryVitals"
+    #else
+    static let defaultHidden = ""
+    #endif
 
     /// Encode an ordered section list into the stored comma-joined string.
     static func encode(_ sections: [TodaySection]) -> String {

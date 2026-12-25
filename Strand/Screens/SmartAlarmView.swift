@@ -28,6 +28,7 @@ struct SmartAlarmView: View {
     @State private var showNotifDeniedAlert = false
     /// Earliest wake time the nudge is derived from (minutes since midnight). Seeded from the store.
     @State private var wakeMinutes = WindDownNudge.wakeMinutes
+    @State private var sleepGoal = WindDownNudge.sleepNeedMinutes
 
     // PR#554 (MumiZed) — per-day wake overrides. `perDayOn` reflects whether ANY override is set; the
     // `overrides` map mirrors the store so the pickers stay in sync. Additive: with none set, the nudge
@@ -143,7 +144,7 @@ struct SmartAlarmView: View {
                     }
                 }
                 Text(windDownOn
-                     ? "A calm nudge \(WindDownNudge.sleepNeedMinutes / 60)h \(WindDownNudge.leadMinutes)m before your usual wake time."
+                     ? "A calm nudge \(WindDownNudge.beforeWakeLabel) before your usual wake time."
                      : "Turn on the wind-down reminder below to land at your usual wake time rested.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textSecondary)
@@ -322,7 +323,10 @@ struct SmartAlarmView: View {
                 }
             }
             .onChangeCompat(of: behavior.smartAlarmEnabled) { _ in model.applySmartAlarm() }
-            .onChangeCompat(of: behavior.smartAlarmMinutes) { _ in model.applySmartAlarm() }
+            .onChangeCompat(of: behavior.smartAlarmMinutes) { _ in
+                model.applySmartAlarm()
+                wakeMinutes = WindDownNudge.wakeMinutes
+            }
             .onChangeCompat(of: behavior.smartAlarmWeekdays) { _ in model.applySmartAlarm() }
         }
     }
@@ -370,6 +374,13 @@ struct SmartAlarmView: View {
                 }
                 .frame(minHeight: 42)
 
+                Stepper(value: $sleepGoal, in: 300...660, step: 15) {
+                    Text("Sleep goal: \(MorningCard.duration(Double(sleepGoal)))")
+                        .font(StrandFont.body)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .onChangeCompat(of: sleepGoal) { WindDownNudge.setSleepNeedMinutes($0) }
+
                 if windDownOn {
                     Divider().overlay(StrandPalette.hairline)
                     HStack {
@@ -382,10 +393,12 @@ struct SmartAlarmView: View {
                             Text("Your usual wake time")
                                 .font(StrandFont.body)
                                 .foregroundStyle(StrandPalette.textPrimary)
-                            Text("The nudge fires \(WindDownNudge.sleepNeedMinutes / 60)h \(WindDownNudge.leadMinutes)m before this.")
+                            Text("The nudge fires \(WindDownNudge.beforeWakeLabel) before this.")
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.textTertiary)
-                            Text("This time does not wake you. It only decides when the evening reminder fires.")
+                            Text(WindDownNudge.followsAlarm
+                                 ? String(localized: "Taken from your alarm.")
+                                 : String(localized: "This time does not wake you. It only decides when the evening reminder fires."))
                                 .font(StrandFont.footnote)
                                 .foregroundStyle(StrandPalette.textTertiary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -394,6 +407,7 @@ struct SmartAlarmView: View {
                         DatePicker("", selection: wakeBinding, displayedComponents: .hourAndMinute)
                             .labelsHidden()
                             .accessibilityLabel("Your usual wake time")
+                            .disabled(WindDownNudge.followsAlarm)
                     }
                     Text("You'll be reminded around \(timeLabel(WindDownNudge.nudgeMinuteOfDay())).")
                         .font(StrandFont.footnote)

@@ -88,7 +88,12 @@ enum BatteryNotifier {
     /// a 14↔15% jitter fires the low alert exactly once per discharge cycle (no in-memory prevPct
     /// crossing that re-fires on every bounce and resets on restart). Full re-arms only below 100.
     enum BatteryAlertPolicy {
+        /// iPhone warns earlier: a WHOOP 4.0 that runs flat loses its clock, and with it its offline history.
+        #if os(iOS)
+        static let lowThreshold = 20
+        #else
         static let lowThreshold = 15
+        #endif
         static let lowRearmAbove = 25
         static let fullThreshold = 100
 

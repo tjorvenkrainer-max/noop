@@ -402,12 +402,14 @@ struct AutomationsView: View {
 
     // MARK: - Strap battery alerts
 
+    private static let lowBattery = "\(BatteryNotifier.BatteryAlertPolicy.lowThreshold)%"
+
     private var batteryCard: some View {
         Section2(icon: "battery.25", title: String(localized: "Battery alerts"),
-                 blurb: String(localized: "Get a notification when the strap battery runs low (15%) so you can top it up before tonight, and when it finishes charging."),
+                 blurb: String(localized: "Get a notification when the strap battery runs low (\(Self.lowBattery)) so you can top it up before tonight, and when it finishes charging."),
                  active: behavior.batteryAlerts) {
             ToggleRow(label: String(localized: "Notify on low and full battery"),
-                      help: String(localized: "A reminder to recharge before bed when the strap drops to 15%, and a heads-up when it reaches 100%, each at most once per charge cycle."),
+                      help: String(localized: "A reminder to recharge before bed when the strap drops to \(Self.lowBattery), and a heads-up when it is full, each at most once per charge cycle."),
                       isOn: $behavior.batteryAlerts)
                 .onChangeCompat(of: behavior.batteryAlerts) { on in
                     if on { BatteryNotifier.requestAuthorization() }

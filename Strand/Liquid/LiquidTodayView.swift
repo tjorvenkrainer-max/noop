@@ -106,7 +106,7 @@ struct LiquidTodayView: View {
     // "today.sectionOrder" key the Android TodayLayoutPrefs uses. Reordered via the Arrange sheet (native
     // drag-to-reorder rows); every section always renders (decode inserts a missing one at its default spot).
     @AppStorage(TodayLayoutPrefs.orderKey) private var sectionOrderRaw = ""
-    @AppStorage(TodayLayoutPrefs.hiddenKey) private var hiddenSectionsRaw = ""
+    @AppStorage(TodayLayoutPrefs.hiddenKey) private var hiddenSectionsRaw = TodayLayoutPrefs.defaultHidden
     private var sectionOrder: [TodaySection] {
         TodayLayoutPrefs.visibleOrder(orderRaw: sectionOrderRaw, hiddenRaw: hiddenSectionsRaw)
     }
@@ -144,6 +144,9 @@ struct LiquidTodayView: View {
     @State private var cachedVitalsDay: DailyMetric?
     @State private var cachedRespDay: DailyMetric?
     @State private var cachedHrvDay: DailyMetric?
+    /// The Apple Watch's own row for the selected day. It only ever fills a gap the strap left.
+    @State private var watchDay: DailyMetric?
+    @State private var morning: MorningSummary?
     @State private var cachedRestingHrDay: DailyMetric?
     @State private var cachedSkinTempReadingDay: DailyMetric?
     /// The Charge hero's resolved state (#543 carry + the honest label), resolved ONCE in load() alongside
@@ -343,7 +346,7 @@ struct LiquidTodayView: View {
 
                 liquidRefreshIndicator   // grows in the revealed space; a vessel filling with the pull
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: NoopMetrics.space4) {
                     scene
                     // The strain/illness early-warning banner, dropped in the liquid Home rewrite. Liquid is
                     // the DEFAULT Today on both platforms (RootTabView.swift's liquidTodayEnabled = true,
@@ -364,6 +367,9 @@ struct LiquidTodayView: View {
                     // sheet (the header's up/down button; native drag rows); the order persists under the
                     // byte-identical "today.sectionOrder" key Android uses. A gated-off Start-session renders
                     // nothing and keeps its slot in the saved order.
+                    if selectedDayOffset == 0, let morning {
+                        card { MorningCard(summary: morning, strapName: strapName) }
+                    }
                     ForEach(sectionOrder) { section in
                         switch section {
                         case .hero:
@@ -372,7 +378,8 @@ struct LiquidTodayView: View {
                         case .liveSession: if liveSessionsBeta { liveSessionStartRow }
                         case .synthesis: synthesisSection
                         case .keyMetrics: keyMetricsSection
-                        case .workouts: lastWorkoutsSection
+                        // An empty day needs no card; Workouts stays one tap away in Quick actions.
+                        case .workouts: if !workouts.isEmpty { lastWorkoutsSection }
                         case .heartRate: heartRateSection
                         case .recoveryVitals: recoveryVitalsSection
                         case .yourCards: yourCardsSection
@@ -464,7 +471,7 @@ struct LiquidTodayView: View {
         .liquidMediumHaptic(trigger: pullHaptic)
         // hydrationSeq joins the id so logging a drink re-reads the card immediately, the same trigger set
         // classic TodayView's reloadHydration() uses.
-        .task(id: "\(repo.refreshSeq)-\(selectedDayOffset)-\(repo.hydrationSeq)-\(hydrationEnabled)-\(dayCycleModeRaw)") {
+        .task(id: "\(repo.refreshSeq)-\(selectedDayOffset)-\(repo.hydrationSeq)-\(hydrationEnabled)-\(dayCycleModeRaw)-\(WindDownNudge.sleepNeedMinutes)") {
             DashboardCardPrefs.migrateLegacyStepsAverage()
             await load()
         }
@@ -1007,13 +1014,15 @@ struct LiquidTodayView: View {
             cardLink(.metric("vitality"), title: card.title, sub: card.subtitle,
                      value: intText(vitality), tint: liquidPurple, frac: frac(vitality))
         case .hrv:
-            cardLink(.metric("hrv"), title: card.title, sub: card.subtitle,
-                     value: unitText(displayDay?.avgHrv, card.unit), tint: StrandPalette.metricCyan,
-                     frac: fracOver(displayDay?.avgHrv, 120))
+            let hrv = sourced(displayDay?.avgHrv, watchDay?.avgHrv, carried: nil, watchLabel: "Apple Watch · SDNN")
+            cardLink(.metric("hrv"), title: card.title, sub: hrv.source,
+                     value: unitText(hrv.value, card.unit), tint: StrandPalette.metricCyan,
+                     frac: fracOver(hrv.value, 120))
         case .restingHr:
-            cardLink(.metric("rhr"), title: card.title, sub: card.subtitle,
-                     value: unitText(displayDay?.restingHr.map(Double.init), card.unit),
-                     tint: StrandPalette.metricRose, frac: fracOver(displayDay?.restingHr.map(Double.init), 100))
+            let rhr = sourced(displayDay?.restingHr.map(Double.init), watchDay?.restingHr.map(Double.init), carried: nil)
+            cardLink(.metric("rhr"), title: card.title, sub: rhr.source,
+                     value: unitText(rhr.value, card.unit),
+                     tint: StrandPalette.metricRose, frac: fracOver(rhr.value, 100))
         case .respiratory:
             cardLink(.metric("resp_rate"), title: card.title, sub: card.subtitle,
                      value: unitText(displayDay?.respRateBpm, card.unit, decimals: 1),
@@ -1250,9 +1259,8 @@ struct LiquidTodayView: View {
         // PER-FIELD, today-first carry: each vital reads today's own value, else falls back to the prior
         // day that recorded THAT vital (#1842 — `vitalsDay` is the freshest row with ANY of the three, so it
         // blanks one the row lacks). Coalesce ONCE so the number and its fill fraction agree.
-        let hrv = displayDay?.avgHrv ?? hrvDay?.avgHrv
-        let rhr = (displayDay?.restingHr ?? restingHrDay?.restingHr).map(Double.init)
-        let resp = displayDay?.respRateBpm ?? vitalsDay?.respRateBpm
+        let hrv = hrvRead, rhr = restingHrRead
+        let resp = sourced(displayDay?.respRateBpm, nil, carried: vitalsDay?.respRateBpm)
         return card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -1267,12 +1275,12 @@ struct LiquidTodayView: View {
                 // rows show the SAME three vitals and had no way through, so this card was the one place on
                 // Today where a metric was a dead end. Routes taken from `liquidCard`'s own cases so the two
                 // surfaces cannot send the same vital to different trends.
-                vitalRow(String(localized: "Heart-rate variability"), unitText(hrv, "ms"),
-                         StrandPalette.metricCyan, fracOver(hrv, 120), route: .metric("hrv"))
-                vitalRow(String(localized: "Resting heart rate"), unitText(rhr, "bpm"),
-                         StrandPalette.metricRose, fracOver(rhr, 100), route: .metric("rhr"))
-                vitalRow(String(localized: "Breaths per minute"), unitText(resp, "rpm", decimals: 1),
-                         StrandPalette.accent, fracOver(resp, 24), route: .metric("resp_rate"))
+                vitalRow(String(localized: "Heart-rate variability"), unitText(hrv.value, "ms"),
+                         StrandPalette.metricCyan, fracOver(hrv.value, 120), route: .metric("hrv"), source: hrv.source)
+                vitalRow(String(localized: "Resting heart rate"), unitText(rhr.value, "bpm"),
+                         StrandPalette.metricRose, fracOver(rhr.value, 100), route: .metric("rhr"), source: rhr.source)
+                vitalRow(String(localized: "Breaths per minute"), unitText(resp.value, "rpm", decimals: 1),
+                         StrandPalette.accent, fracOver(resp.value, 24), route: .metric("resp_rate"), source: resp.source)
             }
         }
     }
@@ -1283,24 +1291,29 @@ struct LiquidTodayView: View {
     /// never claims otherwise. `LiquidPressStyle` is not decoration: a bare `NavigationLink` applies the
     /// default link chrome and would tint the whole row, which is the same reason `cardLink` carries it.
     private func vitalRow(_ label: String, _ value: String, _ tint: Color, _ frac: Double?,
-                          route: TabRoute? = nil) -> some View {
+                          route: TabRoute? = nil, source: String? = nil) -> some View {
         Group {
             if let route {
-                NavigationLink(value: route) { vitalRowBody(label, value, tint, frac, linked: true) }
+                NavigationLink(value: route) { vitalRowBody(label, value, tint, frac, linked: true, source: source) }
                     .buttonStyle(LiquidPressStyle())
             } else {
-                vitalRowBody(label, value, tint, frac, linked: false)
+                vitalRowBody(label, value, tint, frac, linked: false, source: source)
             }
         }
     }
 
     private func vitalRowBody(_ label: String, _ value: String, _ tint: Color, _ frac: Double?,
-                              linked: Bool) -> some View {
+                              linked: Bool, source: String?) -> some View {
         HStack(spacing: 12) {
             // Same as cardLinkBody: without this the disc eats the row's NavigationLink tap.
             LiquidVessel(value: frac, tint: tint, animated: false, tapPassesThrough: true)
                 .frame(width: 26, height: 26)
-            Text(label).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label).font(StrandFont.subhead).foregroundStyle(StrandPalette.textSecondary)
+                if let source {
+                    Text(verbatim: source).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                }
+            }
             Spacer()
             Text(value).font(StrandFont.number(15)).foregroundStyle(StrandPalette.textPrimary)
             if linked {
@@ -1341,8 +1354,6 @@ struct LiquidTodayView: View {
         // HRV / Rest HR (+ Blood Oxygen / Respiratory) tiles share the recovery vitals' per-field
         // today-first carry so they don't blank at the rollover while Recovery/Strain/Rest stay strictly
         // today's own (they are scored surfaces).
-        let hrv = displayDay?.avgHrv ?? hrvDay?.avgHrv
-        let rhr = (displayDay?.restingHr ?? restingHrDay?.restingHr).map(Double.init)
         return VStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 // The label names the window the DETAILED tiles graph, so it is only honest while they
@@ -1370,7 +1381,7 @@ struct LiquidTodayView: View {
                 spacing: NoopMetrics.gap
             ) {
                 ForEach(enabledKeyMetrics) { metric in
-                    ktileFor(metric, hrv: hrv, rhr: rhr)
+                    ktileFor(metric)
                 }
             }
             NavigationLink(value: TabRoute.metricExplorer) {
@@ -1385,27 +1396,34 @@ struct LiquidTodayView: View {
     /// both its 14-day spark series and its tap-through detail. Weight has no liquid value source yet —
     /// its tile reads "—" but still taps through to the weight trend detail (which has its own series).
     @ViewBuilder
-    private func ktileFor(_ metric: KeyMetric, hrv: Double?, rhr: Double?) -> some View {
+    private func ktileFor(_ metric: KeyMetric) -> some View {
         switch metric {
         case .charge:
             // Reads the SAME resolved Charge the hero draws, not `displayDay?.recovery` raw — the tile and the
             // hero are the same number, so a carry that reached only one of them would put two answers for
             // Charge on one screen. (#543: one prior row feeds every recovery-derived read-out.) Strain below
             // stays raw, matching the Effort hero, which correctly does not carry.
-            ktile(String(localized: "Recovery"), icon: keyMetricIcon(metric), intText(chargeDisplay.pct), "%", StrandPalette.chargeColor, frac(chargeDisplay.pct), key: HeroRingMetric.charge)
+            // Named like the hero ring. German renders both "Recovery" and "Rest" as "Erholung", so this tile
+            // and the Rest tile stood side by side under one name with two different numbers.
+            ktile(String(localized: "Charge"), icon: keyMetricIcon(metric), intText(chargeDisplay.pct), "%", StrandPalette.chargeColor, frac(chargeDisplay.pct), key: HeroRingMetric.charge,
+                  caption: scoreSource("recovery", chargeDisplay.pct))
         case .effort:
             // #492: Effort is a load index (0–100 NOOP / 0–21 WHOOP), NOT a percentage, and the unit was
             // wrong on either axis. Fixed on Android and in `TodayView` at the time; THIS view kept the old
             // form, so the tile also ignored the scale toggle — the hero ring above it read ~8 on the WHOOP
             // axis while this read 38. `effortText` is the same shared formatter the ring and the workout
             // rows use, so all three now agree by construction.
-            ktile(String(localized: "Strain"), icon: keyMetricIcon(metric), effortText(effortStrain(displayDay)), "", StrandPalette.effortColor, frac(effortStrain(displayDay)), key: HeroRingMetric.effort)
+            ktile(String(localized: "Strain"), icon: keyMetricIcon(metric), effortText(effortStrain(displayDay)), "", StrandPalette.effortColor, frac(effortStrain(displayDay)), key: HeroRingMetric.effort,
+                  caption: scoreSource("strain", effortStrain(displayDay)))
         case .rest:
-            ktile(String(localized: "Rest"), icon: keyMetricIcon(metric), intText(restScore), "%", StrandPalette.restColor, frac(restScore), key: HeroRingMetric.rest)
+            ktile(String(localized: "Rest"), icon: keyMetricIcon(metric), intText(restScore), "%", StrandPalette.restColor, frac(restScore), key: HeroRingMetric.rest,
+                  caption: scoreSource("sleep_performance", restScore))
         case .hrv:
-            ktile("HRV", icon: keyMetricIcon(metric), intText(hrv), "ms", StrandPalette.metricCyan, fracOver(hrv, 120), key: "hrv")
+            let hrv = hrvRead
+            ktile("HRV", icon: keyMetricIcon(metric), intText(hrv.value), "ms", StrandPalette.metricCyan, fracOver(hrv.value, 120), key: "hrv", caption: hrv.source)
         case .restingHr:
-            ktile(String(localized: "Rest HR"), icon: keyMetricIcon(metric), intText(rhr), "bpm", StrandPalette.metricRose, fracOver(rhr, 100), key: "rhr")
+            let rhr = restingHrRead
+            ktile(String(localized: "Rest HR"), icon: keyMetricIcon(metric), intText(rhr.value), "bpm", StrandPalette.metricRose, fracOver(rhr.value, 100), key: "rhr", caption: rhr.source)
         case .bloodOxygen:
             // Queue 11a: the Liquid tile used to read `spo2Pct` only, with no candidate fallback at all
             // (unlike the classic `TodayView`/`VitalSignsSummary`), so an Oura-only or BLE-only WHOOP
@@ -1420,13 +1438,17 @@ struct LiquidTodayView: View {
                 : nil
             let spo2 = spo2Real ?? spo2CandidateValue
             ktile(String(localized: "Blood Oxygen"), icon: keyMetricIcon(metric), intText(spo2), "%", StrandPalette.metricCyan, fracOver(spo2, 100), key: spo2CandidateValue != nil ? "spo2_candidate" : "spo2",
-                  caption: spo2CandidateValue != nil ? String(localized: "strap estimate (unverified)") : nil)
+                  caption: spo2CandidateValue != nil ? String(localized: "strap estimate (unverified)")
+                    : sourced(displayDay?.spo2Pct, nil, carried: vitalsDay?.spo2Pct).source)
         case .respiratory:
             let resp = displayDay?.respRateBpm ?? vitalsDay?.respRateBpm ?? respDay?.respRateBpm
-            ktile(String(localized: "Respiratory"), icon: keyMetricIcon(metric), resp.map { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) } ?? "—", "rpm", StrandPalette.accent, fracOver(resp, 24), key: "resp_rate")
+            ktile(String(localized: "Respiratory"), icon: keyMetricIcon(metric), resp.map { String(format: "%.1f", locale: AppLanguage.activeLocale, $0) } ?? "—", "rpm", StrandPalette.accent, fracOver(resp, 24), key: "resp_rate",
+                  caption: sourced(displayDay?.respRateBpm, nil, carried: resp).source)
         case .steps:
             ktile(String(localized: "Steps"), icon: keyMetricIcon(metric), stepsText, "", StrandPalette.chargeColor,
-                  fracOver(stepCount, 10000), key: stepsDetailKey, detailMetric: stepsDetailMetric)
+                  fracOver(stepCount, 10000), key: stepsDetailKey, detailMetric: stepsDetailMetric,
+                  caption: displayDay?.steps != nil ? strapName : importedStepsDay != nil ? "Apple Watch"
+                    : stepCount != nil ? String(localized: "Estimate") : String(localized: "No data"))
         case .weight:
             let (val, cap) = weightTile(weightKg)
             ktile(String(localized: "Weight"), icon: keyMetricIcon(metric), val, "", StrandPalette.metricAmber, nil, key: "weight", caption: cap)
@@ -1434,7 +1456,9 @@ struct LiquidTodayView: View {
             // #616: imported-first value (imported ?: activeKcalEst) + route the tap to the matching
             // detail source, so the number, its sparkline and the chart it opens all agree.
             ktile(String(localized: "Calories"), icon: keyMetricIcon(metric), intText(caloriesCount), "kcal", StrandPalette.metricAmber,
-                  fracOver(caloriesCount, 800), key: "energy_kcal", detailMetric: caloriesDetailMetric)
+                  fracOver(caloriesCount, 800), key: "energy_kcal", detailMetric: caloriesDetailMetric,
+                  caption: importedActiveKcalDay != nil ? "Apple Watch"
+                    : caloriesCount != nil ? strapName : String(localized: "No data"))
         case .skinTemp:
             // Added 2026-08-24 (queue 11c follow-up): first Key Metrics appearance for Skin Temp — was
             // already a "Your Cards" tile (`DashboardCard.skinTemp`), never a Key Metrics one. Same
@@ -1443,12 +1467,44 @@ struct LiquidTodayView: View {
             // reads "+0.1 Δ°C" here exactly as it does on "Your Cards"/the Deep Timeline, never the plain
             // `%+.1f°` that read a fabricated absolute value for a signed deviation (#622).
             // #1844: same lead-with-the-absolute resolution as "Your Cards" above, so the two agree.
-            let skinText = TodayView.skinTempCardValue(reading: skinTempLeadReading,
+            let watchTemp = skinTempLeadReading == nil ? watchDay?.skinTempC : nil
+            let skin = skinTempLeadReading ?? SkinTempDisplay.leadReading(absC: watchTemp, devC: nil, prefer: .absolute)
+            let skinText = TodayView.skinTempCardValue(reading: skin,
                                                        fahrenheit: temperatureUnit == .fahrenheit)
             // The card's own unit is deliberately empty — the value carries "°C"/"Δ°F" itself, same as
             // the classic TodayView Skin Temp card.
-            ktile(String(localized: "Skin Temp"), icon: keyMetricIcon(metric), skinText, "", StrandPalette.metricAmber, nil, key: "skin_temp")
+            ktile(String(localized: "Skin Temp"), icon: keyMetricIcon(metric), skinText, "", StrandPalette.metricAmber, nil, key: "skin_temp",
+                  caption: watchTemp != nil ? "Apple Watch" : skin != nil ? strapName : String(localized: "No data"))
         }
+    }
+
+    // MARK: - Where a value came from
+
+    private var strapName: String { TodayView.todayScoreProviderLabel(sourceId: Repository.whoopSource, brand: nil) }
+
+    /// Strap first, then the Watch's reading of the same day, then the strap's last known one.
+    private func sourced(_ strap: Double?, _ watch: Double?, carried: Double?,
+                         watchLabel: String = "Apple Watch") -> (value: Double?, source: String) {
+        if let strap { return (strap, strapName) }
+        if let watch { return (watch, watchLabel) }
+        if let carried { return (carried, String(localized: "\(strapName), earlier night")) }
+        return (nil, String(localized: "No data"))
+    }
+
+    private var hrvRead: (value: Double?, source: String) {
+        sourced(displayDay?.avgHrv, watchDay?.avgHrv, carried: hrvDay?.avgHrv, watchLabel: "Apple Watch · SDNN")
+    }
+
+    private var restingHrRead: (value: Double?, source: String) {
+        sourced(displayDay?.restingHr.map(Double.init), watchDay?.restingHr.map(Double.init),
+                carried: restingHrDay?.restingHr.map(Double.init))
+    }
+
+    private func scoreSource(_ metric: String, _ value: Double?) -> String {
+        guard value != nil else { return String(localized: "No data") }
+        return heroProviderByMetric[metric].map {
+            TodayView.todayScoreProviderLabel(sourceId: $0.sourceId, brand: $0.brand)
+        } ?? strapName
     }
 
     private func keyMetricIcon(_ metric: KeyMetric) -> String {
@@ -1593,6 +1649,9 @@ struct LiquidTodayView: View {
                         }
                         LiquidStrapBatteryRow()
                         LiquidSyncStatusRow()
+                        #if os(iOS)
+                        LiquidWatchSyncRow()
+                        #endif
                     }
                 }
             }
@@ -1642,6 +1701,10 @@ struct LiquidTodayView: View {
         cachedDisplayDay = day
         await reloadRRUnitPolicy()
         cachedReadiness = ReadinessEngine.evaluate(days: repo.days, today: day?.day)
+        watchDay = repo.vitalRows.first { $0.source == .appleHealth && $0.metric.day == selectedDayKey }?.metric
+        morning = selectedDayOffset == 0
+            ? MorningSummary.make(rows: repo.vitalRows, day: selectedDayKey, goalMin: WindDownNudge.sleepNeedMinutes)
+            : nil
         // Prior-day vitals carry, resolved ONCE here (never in body). Bound to today's own key so it can't
         // echo today's still-forming row; only on today (a past day's own row is the whole story).
         let tkey = cachedDisplayDay?.day ?? selectedDayKey
@@ -2139,8 +2202,8 @@ struct LiquidTodayView: View {
         // OLDEST row any SHOWN carried vital came from — erring old is the only safe direction for a caption
         // whose job is to stop a stale read passing as today's, and it keeps the "Latest sleep" relabel
         // (#779) firing on the value that actually is weeks old. A row counts only if it SUPPLIED the value.
-        let fromHrv: DailyMetric? = (displayDay?.avgHrv == nil && hrvDay?.avgHrv != nil) ? hrvDay : nil
-        let fromRhr: DailyMetric? = (displayDay?.restingHr == nil && restingHrDay?.restingHr != nil) ? restingHrDay : nil
+        let fromHrv: DailyMetric? = (displayDay?.avgHrv == nil && watchDay?.avgHrv == nil && hrvDay?.avgHrv != nil) ? hrvDay : nil
+        let fromRhr: DailyMetric? = (displayDay?.restingHr == nil && watchDay?.restingHr == nil && restingHrDay?.restingHr != nil) ? restingHrDay : nil
         let fromResp: DailyMetric? = (displayDay?.respRateBpm == nil && vitalsDay?.respRateBpm != nil) ? vitalsDay : nil
         let sources: [DailyMetric] = [fromHrv, fromRhr, fromResp].compactMap { $0 }
         guard let carried = sources.min(by: { $0.day < $1.day }) else { return nil }
@@ -2148,6 +2211,20 @@ struct LiquidTodayView: View {
                                         todayKey: displayDay?.day ?? selectedDayKey)
     }
 }
+
+#if os(iOS)
+/// When the Watch shortcut last delivered, under the strap's own sync line.
+private struct LiquidWatchSyncRow: View {
+    @AppStorage(WatchShortcutImport.lastAtKey) private var lastAt: Double = 0
+
+    var body: some View {
+        Text(WatchSyncCard.lastSyncText(lastAt))
+            .font(StrandFont.caption)
+            .foregroundStyle(StrandPalette.textTertiary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+#endif
 
 /// Measures the heart-rate card in the same coordinate space as the day-swipe gesture.
 private struct LiquidHeartRateCardFrameKey: PreferenceKey {
