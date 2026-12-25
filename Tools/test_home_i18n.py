@@ -578,10 +578,10 @@ class HomeLocalizationTest(unittest.TestCase):
         self.assertNotIn("Erholungqualität", joined)
         self.assertNotIn("Erholung- und Live-Herzfrequenz", joined)
         for key, expected in {
-            "Charge": "Energie",
+            "Charge": "Erholung",
             "Effort": "Belastung",
-            "Rest": "Erholung",
-            "How Rest is calculated": "So wird Erholung berechnet",
+            "Rest": "Schlafqualität",
+            "How Rest is calculated": "So wird Schlafqualität berechnet",
         }.items():
             self.assertEqual(expected, strings[key]["localizations"]["de"]["stringUnit"]["value"])
 

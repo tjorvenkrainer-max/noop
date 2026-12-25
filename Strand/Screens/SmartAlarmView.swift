@@ -375,7 +375,7 @@ struct SmartAlarmView: View {
                 .frame(minHeight: 42)
 
                 Stepper(value: $sleepGoal, in: 300...660, step: 15) {
-                    Text("Sleep goal: \(MorningCard.duration(Double(sleepGoal)))")
+                    Text("Sleep goal: \(NightHeadlineView.short(sleepGoal))")
                         .font(StrandFont.body)
                         .foregroundStyle(StrandPalette.textPrimary)
                 }

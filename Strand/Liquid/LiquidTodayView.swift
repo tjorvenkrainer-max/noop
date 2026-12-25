@@ -28,12 +28,7 @@ struct LiquidTodayView: View {
     // would re-render all of Today every second (the exact churn the LiveState leaves isolate). BLEManager
     // only publishes connect/discovery state, never HR. Injected at the app roots beside .environmentObject(model).
     @EnvironmentObject var ble: BLEManager
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Low Power Mode — and the in-app "Reduce motion in NOOP" toggle — pose the sky still too, the
-    /// behaviour the comment on the sky branch below has always described. Neither has a SwiftUI
-    /// environment key, hence the shared monitor.
-    @ObservedObject private var motion = NoopMotionState.shared
-    private var poseStill: Bool { motion.poseStill(reduceMotion) }
+    @Environment(\.colorScheme) private var colorScheme
 
     /// Shared with the real Today's card-customise editor so the two stay in sync.
     @AppStorage(DashboardCardPrefs.selectionKey) private var dashboardCardsRaw = ""
@@ -146,7 +141,8 @@ struct LiquidTodayView: View {
     @State private var cachedHrvDay: DailyMetric?
     /// The Apple Watch's own row for the selected day. It only ever fills a gap the strap left.
     @State private var watchDay: DailyMetric?
-    @State private var morning: MorningSummary?
+    /// The night the top of the page leads with, for the selected day.
+    @State private var night: NightHeadline?
     @State private var cachedRestingHrDay: DailyMetric?
     @State private var cachedSkinTempReadingDay: DailyMetric?
     /// The Charge hero's resolved state (#543 carry + the honest label), resolved ONCE in load() alongside
@@ -186,14 +182,7 @@ struct LiquidTodayView: View {
     /// Content sits above the surface so it stays readable. Mirrors Kotlin `NoopPrefs.cardOpacityPercent`.
     @AppStorage(CardAppearancePrefs.opacityKey) private var cardOpacityPercent = CardAppearancePrefs.defaultPercent
     private var cardOpacity: Double { max(0, min(1, Double(cardOpacityPercent) / 100)) }
-    /// "Sky behind cards" (default ON): extend the day-cycle sky behind the WHOLE scroll so the
-    /// Card-transparency slider reveals it under every card. User-toggleable. Mirrors Kotlin `NoopPrefs.skyBehindCards`.
-    @AppStorage(SkyBehindCardsPrefs.enabledKey) private var skyBehindCards = true
-    /// Day-cycle scene backdrop (#698). Default ON. When off, the liquid Today drops the sky for the plain
-    /// dark canvas — parity with Android and the classic TodayView, which already honour this pref. Mirrors
-    /// Kotlin `NoopPrefs.showDayCycleBackground`.
-    @AppStorage(SceneBackgroundPrefs.enabledKey) private var showDayCycleBackground = true
-    /// Custom background image (#custom-background): when active it overrides the sky in the backdrop below.
+    /// Custom background image (#custom-background): when active it overrides the night photo in the backdrop below.
     @ObservedObject private var backgroundStore = BackgroundImageStore.shared
 
     // MARK: - Day navigation (ported from classic Today: swipe + calendar, day-keyed reads)
@@ -367,9 +356,6 @@ struct LiquidTodayView: View {
                     // sheet (the header's up/down button; native drag rows); the order persists under the
                     // byte-identical "today.sectionOrder" key Android uses. A gated-off Start-session renders
                     // nothing and keeps its slot in the saved order.
-                    if selectedDayOffset == 0, let morning {
-                        card { MorningCard(summary: morning, strapName: strapName) }
-                    }
                     ForEach(sectionOrder) { section in
                         switch section {
                         case .hero:
@@ -435,26 +421,12 @@ struct LiquidTodayView: View {
         .background(alignment: .top) {
             ZStack(alignment: .top) {
                 StrandPalette.surfaceBase
-                // Custom background image (#custom-background): a picked photo OVERRIDES the sky, filling
-                // the whole backdrop (same cached image as every other tab, so it's seamless).
+                // Custom background image (#custom-background): a picked photo OVERRIDES the night photo,
+                // filling the whole backdrop (same cached image as every other tab, so it's seamless).
                 if backgroundStore.isActive {
                     BackgroundImageBackdrop()
-                }
-                // Day-cycle scene (#698): the sky only paints when the toggle is ON AND no custom image is
-                // active; off = the plain surfaceBase canvas above (parity with Android + classic TodayView).
-                else if showDayCycleBackground {
-                    // Reduce-motion (and low-power) users get the same sky posed still — no twinkle/breath.
-                    // Also static until the first data load settles, so launch isn't fighting a live sky too.
-                    // "Sky behind cards" (opt-in): fill the whole backdrop with a softer settle so the sky
-                    // reads under every card, instead of the default 340 top band that dissolves to canvas.
-                    Group {
-                        if poseStill || !dataLoaded { LiquidSkyStatic(hour: liveHour, settleStrength: skyBehindCards ? 0.78 : 1) }
-                        else { LiquidSky(hour: liveHour, settleStrength: skyBehindCards ? 0.78 : 1) }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: skyBehindCards ? nil : 340, alignment: .top)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                } else {
+                    NightSkyBackdrop()
                 }
             }
             .ignoresSafeArea()
@@ -656,16 +628,20 @@ struct LiquidTodayView: View {
                 guard measured > 0, abs(measured - headerControlsWidth) > 0.5 else { return }
                 headerControlsWidth = measured
             }
-            // Subtle NOOP wordmark in the sky between header and hero. Perfectly centred (a letter row has
-            // no trailing tracking gap the way `Text(...).tracking()` does), with a tap easter egg.
-            // #today-layout: the hero + Start-session row moved OUT of the scene into the reorderable
-            // section block below. The wordmark's bottom pad (10) + the section VStack's 12 spacing keeps
-            // the default hero-under-wordmark gap at the original 22.
-            LiquidWordmark()
-                .padding(.top, 30)
-                .padding(.bottom, 10)
+            // The night itself, on the sky rather than in a card. Opens the night's score.
+            NavigationLink(value: TabRoute.metric(HeroRingMetric.rest)) {
+                NightHeadlineView(night: night, isToday: selectedDayOffset == 0)
+            }
+            .buttonStyle(LiquidPressStyle())
+            .padding(.top, showsNightPhoto ? 88 : 36)
+            .padding(.bottom, 10)
         }
+        // The photo is dark in either appearance, so what stands on it always uses the dark-theme text.
+        .environment(\.colorScheme, showsNightPhoto ? .dark : colorScheme)
     }
+
+    /// The night photo is up, unless the wearer's own background picture has taken its place.
+    private var showsNightPhoto: Bool { !backgroundStore.isActive }
 
     /// One-tap Live Session start (silent guardian, beta) — sits directly under the hero scores, the
     /// Charge its band is gated on. Same translucent chrome as the hero card so it reads as part of the
@@ -702,45 +678,86 @@ struct LiquidTodayView: View {
         .accessibilityLabel("Start a live session. Beta. Silent strap coaching against today's Charge.")
     }
 
+    /// How recovered the wearer is, with the figures behind it. Every part opens its own detail screen.
     private var heroCard: some View {
-        HStack(alignment: .top, spacing: 4) {
-            // #543 carry: an unscored today shows the last scored night's REAL Charge (labelled as prior by
-            // the state pill) rather than an empty vessel, matching the classic Today, the widget/watch/Live
-            // Activity (`Repository.widgetAnchor`) and Android. Effort deliberately does NOT carry — it is
-            // today's own accumulation, so yesterday's number would be a false statement, not a stale one.
-            HeroScoreCell(label: String(localized: "Charge"), score: chargeDisplay.pct,
-                          tint: chargeDisplay.pct.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.chargeColor,
-                          animated: dataLoaded, onGuide: { guideSection = .charge },
-                          detailRoute: .metric(HeroRingMetric.charge))
-            // #45: the hero Effort must honour the user's Effort scale like every other Effort read-out.
-            // Show the value on the chosen scale (0–100 or WHOOP 0–21) with the matching vessel max, and
-            // one decimal on the compressed 0–21 axis to match the app-wide `effortDisplay` convention
-            // (12.6, not a rounded "13"); the 0–100 hero stays a whole number as before.
-            HeroScoreCell(label: String(localized: "Effort"),
-                          score: effortStrain(displayDay).map { UnitFormatter.effortValue($0, scale: effortScale) },
-                          tint: StrandPalette.effortColor, animated: dataLoaded,
-                          onGuide: { guideSection = .effort },
-                          maxValue: effortScale == .whoop ? 21 : 100,
-                          decimals: effortScale == .whoop ? 1 : 0,
-                          detailRoute: .metric(HeroRingMetric.effort))
-            HeroScoreCell(label: String(localized: "Rest"), score: restScore, tint: StrandPalette.restColor,
-                          animated: dataLoaded, onGuide: { guideSection = .rest },
-                          detailRoute: .metric(HeroRingMetric.rest))
-                .overlay(alignment: .top) {
-                    if let sourceLabel = heroSourceLabel {
-                        SourceBadge("\(sourceLabel)", tint: StrandPalette.textSecondary)
-                            // Match the badge's trailing edge to the Rest vessel and centre it on the card border.
-                            .fixedSize()
-                            .frame(width: HeroScoreCell.vesselDiameter, alignment: .trailing)
-                            .offset(y: -(NoopMetrics.space4 + NoopMetrics.sourceBadgeHeight / 2))
-                            .allowsHitTesting(false)
-                            .accessibilityLabel(Text("Source: \(sourceLabel)"))
+        VStack(alignment: .leading, spacing: 0) {
+            // #543 carry: an unscored today shows the last scored night's REAL Charge, and says whose it is.
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Button { guideSection = .charge } label: {
+                        HStack(spacing: 5) {
+                            Text("Charge").font(StrandFont.subhead)
+                            Image(systemName: "info.circle").font(.system(size: 12)).opacity(0.7)
+                        }
+                        .foregroundStyle(StrandPalette.textSecondary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("How Charge is calculated"))
+                    Text(verbatim: chargeDisplay.headline)
+                        .font(StrandFont.rounded(19, weight: .semibold))
+                        .foregroundStyle(StrandPalette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let source = heroSourceLabel, source != strapName {
+                        Text(verbatim: source).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                     }
                 }
+                Spacer(minLength: NoopMetrics.space3)
+                NavigationLink(value: TabRoute.metric(HeroRingMetric.charge)) {
+                    (Text(verbatim: intText(chargeDisplay.pct)).font(StrandFont.rounded(42, weight: .semibold))
+                        + Text(verbatim: chargeDisplay.pct == nil ? "" : " %").font(StrandFont.rounded(22, weight: .semibold)))
+                        .foregroundColor(chargeTint)
+                        .lineLimit(1)
+                }
+                .buttonStyle(LiquidPressStyle())
+                .accessibilityLabel(Text("Charge"))
+                .accessibilityValue(Text(verbatim: chargeDisplay.pct.map { "\(Int($0.rounded())) %" } ?? String(localized: "No data")))
+            }
+            TodayBar(fraction: frac(chargeDisplay.pct) ?? 0, colors: [chargeTint.opacity(0.65), chargeTint])
+                .padding(.top, NoopMetrics.space3)
+                .padding(.bottom, NoopMetrics.space4)
+            HStack(alignment: .top, spacing: NoopMetrics.space3) {
+                heroFigure("HRV", hrvRead.value, "ms", source: hrvRead.source, key: "hrv")
+                heroFigure(String(localized: "Resting HR"), restingHrRead.value, "bpm", source: restingHrRead.source, key: "rhr")
+                // #45: on the wearer's own Effort scale, like every other Effort read-out.
+                heroFigure(String(localized: "Effort"), text: effortText(effortStrain(displayDay)), "",
+                           source: strapName, key: HeroRingMetric.effort)
+            }
         }
-        .padding(.vertical, NoopMetrics.space4)
-        .padding(.horizontal, NoopMetrics.space3)
-        .background(NoopPanelSurface(cornerRadius: 26, elevated: true, surfaceOpacity: cardOpacity))
+        .padding(18)
+        .background(NoopPanelSurface(cornerRadius: 24, elevated: true, surfaceOpacity: cardOpacity))
+    }
+
+    private var chargeTint: Color {
+        chargeDisplay.pct.map { StrandPalette.recoveryColor($0) } ?? StrandPalette.textTertiary
+    }
+
+    private func heroFigure(_ label: String, _ value: Double?, _ unit: String, source: String, key: String) -> some View {
+        heroFigure(label, text: intText(value), value == nil ? "" : unit, source: source, key: key)
+    }
+
+    /// One small figure under the score. The source is named only when it is not simply the strap's own night,
+    /// so an older value or the Watch's SDNN never passes for tonight's.
+    private func heroFigure(_ label: String, text: String, _ unit: String, source: String, key: String) -> some View {
+        NavigationLink(value: TabRoute.metric(key)) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: label).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                (Text(verbatim: text).font(StrandFont.rounded(21, weight: .semibold))
+                    .foregroundColor(StrandPalette.textPrimary)
+                    + Text(verbatim: unit.isEmpty ? unit : " " + unit).font(StrandFont.caption)
+                    .foregroundColor(StrandPalette.textTertiary))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                if source != strapName, text != Self.noValueDash {
+                    Text(verbatim: source).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LiquidPressStyle())
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Heart rate
@@ -1403,8 +1420,7 @@ struct LiquidTodayView: View {
             // hero are the same number, so a carry that reached only one of them would put two answers for
             // Charge on one screen. (#543: one prior row feeds every recovery-derived read-out.) Strain below
             // stays raw, matching the Effort hero, which correctly does not carry.
-            // Named like the hero ring. German renders both "Recovery" and "Rest" as "Erholung", so this tile
-            // and the Rest tile stood side by side under one name with two different numbers.
+            // Named like the hero card.
             ktile(String(localized: "Charge"), icon: keyMetricIcon(metric), intText(chargeDisplay.pct), "%", StrandPalette.chargeColor, frac(chargeDisplay.pct), key: HeroRingMetric.charge,
                   caption: scoreSource("recovery", chargeDisplay.pct))
         case .effort:
@@ -1702,9 +1718,6 @@ struct LiquidTodayView: View {
         await reloadRRUnitPolicy()
         cachedReadiness = ReadinessEngine.evaluate(days: repo.days, today: day?.day)
         watchDay = repo.vitalRows.first { $0.source == .appleHealth && $0.metric.day == selectedDayKey }?.metric
-        morning = selectedDayOffset == 0
-            ? MorningSummary.make(rows: repo.vitalRows, day: selectedDayKey, goalMin: WindDownNudge.sleepNeedMinutes)
-            : nil
         // Prior-day vitals carry, resolved ONCE here (never in body). Bound to today's own key so it can't
         // echo today's still-forming row; only on today (a past day's own row is the whole story).
         let tkey = cachedDisplayDay?.day ?? selectedDayKey
@@ -1733,6 +1746,15 @@ struct LiquidTodayView: View {
             priorScored: priorScored,
             calibrationNights: calNights,
             todayKey: tkey)
+
+        let nightKey = selectedDayKey
+        let headline = NightHeadline.make(
+            day: nightKey, blocks: await repo.allSleepSessions(days: selectedDayOffset + 2),
+            strapMin: day?.day == nightKey ? day?.totalSleepMin : nil, watchMin: watchDay?.totalSleepMin,
+            goalMin: WindDownNudge.sleepNeedMinutes, habitualMidsleepSec: await repo.habitualMidsleepSec())
+        // A swipe during the reads has already moved on to another day, whose own load sets this.
+        guard nightKey == selectedDayKey, !Task.isCancelled else { return }
+        night = headline
 
         let cal = Calendar.current
         let dayStart = cal.startOfDay(for: selectedLogicalDay)
@@ -2016,7 +2038,7 @@ struct LiquidTodayView: View {
         switch readiness.level {
         case .primed: return String(localized: "Push")
         case .balanced: return String(localized: "Maintain")
-        case .strained, .rundown: return String(localized: "Rest")
+        case .strained, .rundown: return String(localized: "Rest today")
         case .insufficient: return nil
         }
     }
@@ -2076,11 +2098,6 @@ struct LiquidTodayView: View {
 
     private var caloriesDetailKey: String { caloriesDetailMetric?.key ?? "energy_kcal" }
     private var caloriesDetailSource: String { caloriesDetailMetric?.source ?? "my-whoop" }
-
-    private var liveHour: Double {
-        let c = Calendar.current.dateComponents([.hour, .minute], from: Date())
-        return Double(c.hour ?? 0) + Double(c.minute ?? 0) / 60
-    }
 
     // MARK: - Formatting
 
@@ -2237,151 +2254,6 @@ private struct PullOffsetKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
-
-// MARK: - NOOP wordmark (centred, with a tap easter egg)
-
-/// The subtle NOOP wordmark. Built as a row of letters (not `Text(...).tracking()`, which adds a
-/// trailing gap after the last glyph and pushes the word off-centre), so it sits DEAD centre. Tap it
-/// for a little easter egg: it plays one of several random one-shot animations — wiggle, shake, flip,
-/// spin, bounce, or a jelly squash — with a light haptic.
-private struct LiquidWordmark: View {
-    @State private var rot = 0.0      // z-rotation (wiggle / spin)
-    @State private var scaleX = 1.0   // horizontal scale (jelly squash)
-    @State private var scaleY = 1.0   // vertical scale (bounce / jelly)
-    @State private var dx = 0.0       // horizontal offset (shake)
-    @State private var flip = 0.0     // y-axis 3D flip
-    @State private var token = 0      // drives the tap haptic
-
-    var body: some View {
-        HStack(spacing: 14) {
-            ForEach(Array("NOOP".enumerated()), id: \.offset) { _, ch in
-                Text(String(ch))
-                    .font(StrandFont.rounded(16, weight: .bold))
-                    .foregroundStyle(StrandPalette.textTertiary)
-            }
-        }
-        .shadow(color: .black.opacity(0.25), radius: 6, y: 1)
-        .rotationEffect(.degrees(rot))
-        .scaleEffect(x: scaleX, y: scaleY)
-        .offset(x: dx)
-        .rotation3DEffect(.degrees(flip), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
-        .contentShape(Rectangle())
-        .onTapGesture { playRandomEgg() }
-        .liquidTapHaptic(trigger: token)
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
-    }
-
-    /// The easter egg: one of several one-shot animations at random. The oscillating ones (wiggle/shake/
-    /// squash) kick the value to an extreme then let an under-damped spring settle it back through zero,
-    /// which reads as a natural wobble without hand-authored keyframes.
-    private func playRandomEgg() {
-        token &+= 1
-        switch Int.random(in: 0..<6) {
-        case 0: // wiggle
-            rot = -14
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.28)) { rot = 0 }
-        case 1: // shake
-            dx = -12
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.26)) { dx = 0 }
-        case 2: // flip
-            withAnimation(.easeInOut(duration: 0.6)) { flip += 360 }
-        case 3: // spin
-            withAnimation(.easeInOut(duration: 0.55)) { rot += 360 }
-        case 4: // bounce
-            scaleX = 1.28; scaleY = 1.28
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.42)) { scaleX = 1; scaleY = 1 }
-        default: // jelly (squash + stretch)
-            scaleX = 1.35; scaleY = 0.7
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.3)) { scaleX = 1; scaleY = 1 }
-        }
-    }
-}
-
-// MARK: - Hero score cell (count-up number over a filling vessel, tap-to-splash)
-
-/// One of the three hero scores (Charge / Effort / Rest). The vessel fills from empty and the number
-/// COUNTS UP to the value when data lands; tapping the gauge itself splashes (the number is
-/// hit-transparent so the tap reaches the vessel). The label row taps through to the scoring guide.
-private struct HeroScoreCell: View {
-    static let vesselDiameter: CGFloat = 96
-
-    let label: String
-    let score: Double?            // on whatever scale the caller passes (nil = no data yet)
-    let tint: Color
-    let animated: Bool
-    let onGuide: () -> Void
-    // The scale `score` is already expressed on — 100 for Charge/Rest, or the user's chosen Effort scale
-    // max (100 or 21, #45) — so the vessel fill matches the displayed number.
-    var maxValue: Double = 100
-    // Decimal places for the displayed number. 0 keeps the whole-number scores; the WHOOP 0–21 Effort
-    // scale passes 1 to match the app-wide one-decimal `effortDisplay` convention (#45).
-    var decimals: Int = 0
-    /// Where the GAUGE taps through to, or nil to keep the ring inert (#1995).
-    ///
-    /// Same `TabRoute.metric(key)` the Recovery Vitals rows use, so a ring and the Key-Metrics tile for
-    /// the same score land on the identical dossier rather than diverging. The LABEL keeps its own job:
-    /// it opens the scoring guide, which is this screen's only route to that explainer.
-    var detailRoute: TabRoute? = nil
-
-    /// The gauge, linked when there is somewhere to go.
-    ///
-    /// Built here rather than inline so the linked and plain forms stay in one place and the body reads
-    /// as three stacked elements rather than a branch.
-    @ViewBuilder
-    private var gaugeView: some View {
-        let gauge = LiquidScoreGauge(
-            score: score,
-            tint: tint,
-            diameter: Self.vesselDiameter,
-            animated: animated,
-            maxValue: maxValue,
-            decimals: decimals,
-            tapPassesThrough: detailRoute != nil
-        )
-        if let detailRoute {
-            NavigationLink(value: detailRoute) { gauge }
-                .buttonStyle(LiquidPressStyle())
-                // The ring is what shows the NUMBER, so its spoken label carries the number too. Without
-                // this a VoiceOver user hears only the metric name on the element displaying the value,
-                // while the label below it reads the score, which is backwards.
-                .accessibilityLabel(Text("\(label), \(spokenScore)"))
-                .accessibilityHint(Text("Opens the trend and readings"))
-        } else {
-            gauge
-        }
-    }
-
-    /// The score as VoiceOver should say it, matching the label row's own phrasing.
-    private var spokenScore: String {
-        guard let score else { return String(localized: "no data yet") }
-        return decimals > 0
-            ? String(format: "%.\(decimals)f", locale: AppLanguage.activeLocale, score)
-            : String(Int(score.rounded()))
-    }
-
-    var body: some View {
-        VStack(spacing: 7) {
-            gaugeView
-            Button(action: onGuide) {
-                HStack(spacing: 3) {
-                    // #74: one line, shrink-to-fit rather than wrap under large Dynamic Type (mirrors the
-                    // score number above) so CHARGE/EFFORT/REST never grow the hero card to two lines.
-                    Text(label.uppercased()).font(StrandFont.overline).tracking(1.6)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).opacity(0.6)
-                }
-                // Theme-aware hero label (#1160): normal text token — readable on Dark and Light
-                // panel surfaces alike (was onDark* when the hero fill was pinned dark).
-                .foregroundStyle(StrandPalette.textSecondary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("\(label), \(spokenScore). See how it is scored."))
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
 
 // MARK: - Scene controls (LiveState-isolated leaves)
 
@@ -2884,6 +2756,17 @@ extension LiquidTodayView {
             case .carried: return String(localized: "Last night")
             case .calibrating: return String(localized: "Calibrating")
             case .noData: return String(localized: "No data")
+            }
+        }
+
+        /// The line under "Charge" in the hero card: a verdict on today's own score, or the reason there is none.
+        var headline: String {
+            switch self {
+            case .scored(let p):
+                if p >= 67 { return String(localized: "Well recovered") }
+                return p >= 34 ? String(localized: "Partly recovered") : String(localized: "Barely recovered")
+            case .carried(_, let caption): return caption
+            case .calibrating, .noData: return stateLabel
             }
         }
 

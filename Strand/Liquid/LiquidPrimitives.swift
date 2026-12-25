@@ -557,10 +557,10 @@ struct CountUpNumber: View, Animatable {
 
 // MARK: - LiquidScoreGauge — Home hero score instrument (shared)
 
-/// The liquid score gauge used on Today (`HeroScoreCell`): a `LiquidVessel` fill with a count-up centre
+/// The liquid score gauge used by the score heroes: a `LiquidVessel` fill with a count-up centre
 /// read-out. Callers supply diameter/tint/scale; optional caption sits under the number (Sleep: "of 100").
 struct LiquidScoreGauge: View {
-    /// Matches `HeroScoreCell.vesselDiameter` — the Home hero trio size.
+    /// The shared hero gauge size.
     private static let homeHeroDiameter: CGFloat = 96
 
     let score: Double?

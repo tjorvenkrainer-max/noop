@@ -420,7 +420,7 @@ struct StressView: View {
     //
     // The 0–3 stress score reads as the signature liquid gauge: a LiquidVessel that fills to score/3
     // and is tinted by the live band (calm blue → steady green → tense amber), with the count-up value +
-    // "of 3" over it (the Today HeroScoreCell / Live BPM-gauge idiom). The band pill sits top-trailing and
+    // "of 3" over it (the Live BPM-gauge idiom). The band pill sits top-trailing and
     // one plain-English line explains the number below. Frosted card, liquid finish.
 
     private func heroCard(_ model: StressModel) -> some View {
@@ -711,7 +711,7 @@ struct StressView: View {
 // MARK: - Stress hero gauge (liquid vessel + count-up score)
 
 /// The stress-level vessel: a LiquidVessel filled to `score`/3 and tinted to the live band, with the
-/// 0–3 value counting up over it and "of 3" beneath (the Today HeroScoreCell / Live BPM-gauge idiom).
+/// 0–3 value counting up over it and "of 3" beneath (the Live BPM-gauge idiom).
 /// CountUpText self-animates the number roll; the numeral is hit-transparent so a tap reaches the
 /// vessel and splashes it.
 private struct StressHeroGauge: View {
