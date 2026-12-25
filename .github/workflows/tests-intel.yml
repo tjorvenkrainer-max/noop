@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
+      # The tests run inside the app, and drawing its window needs a Metal device this runner lacks.
+      - run: sed -i '' 's/^            ContentView()$/            Color.clear/' Strand/App/StrandApp.swift && git diff --stat
       - run: brew install xcodegen && xcodegen generate
       - run: >-
           set -o pipefail;
