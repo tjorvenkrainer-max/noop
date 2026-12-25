@@ -65,6 +65,25 @@ enum DebugDataDiagnostics {
         chosenDay == newestDay ? "" : " (NOT the latest night: \(newestDay) carried no skin temperature)"
     }
 
+    /// `dynamicLines(repo:)` for a button somebody is waiting on. It reads two weeks of sensor rows, which can
+    /// take long on a large history or during a sync, and until now the share sheet waited for all of it. Past
+    /// `seconds` the log goes out without the block and says so.
+    @MainActor static func dynamicLines(repo: Repository, within seconds: Double) async -> [String] {
+        let first = AsyncStream<[String]> { stream in
+            Task { @MainActor in
+                stream.yield(await dynamicLines(repo: repo))
+                stream.finish()
+            }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                stream.yield(strapStateLines() + ["Data state: left out, not ready within \(Int(seconds)) s"])
+                stream.finish()
+            }
+        }
+        for await lines in first { return lines }
+        return strapStateLines()
+    }
+
     static func strapStateLines() -> [String] {
         var lines: [String] = []
         lines.append(String(repeating: "─", count: 40))

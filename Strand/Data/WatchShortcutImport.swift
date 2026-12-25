@@ -90,7 +90,7 @@ enum WatchShortcutImport {
                 lines.append((index + 1, line))
             } else if name != nil, let next = ["werte": 0, "values": 0, "start": 1, "ende": 2, "end": 2][word] {
                 column = next
-            } else if kind(word) != nil, column == nil || column == 2 {
+            } else if kind(word) != nil, column != 0 {
                 // Not while values are being read: "Schlaf" is also a sleep stage's name.
                 close()
                 name = word; header = index + 1

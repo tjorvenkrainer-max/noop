@@ -1444,7 +1444,7 @@ struct SettingsView: View {
                         .buttonStyle(.plain).font(StrandFont.mono).foregroundStyle(StrandPalette.accent)
                     Button("Save…") {
                         Task {
-                            let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo)
+                            let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo, within: 5)
                             FileExport.exportText(live.exportableLogText(extraHeaderLines: extra),
                                                   suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
                         }

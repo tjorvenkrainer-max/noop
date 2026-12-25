@@ -11,6 +11,8 @@ struct StrapClockCard: View {
     @AppStorage("sync.lastFetchedAt") private var fetchedAt: Double = 0
     @AppStorage("sync.lastFetchedRows") private var fetchedRows: Int = 0
     @AppStorage("noop.lastFirmware") private var lastFirmware: String = ""
+    @State private var preparingLog = false
+    @State private var logFailed = false
 
     var body: some View {
         NoopCard(tint: tint) {
@@ -37,8 +39,17 @@ struct StrapClockCard: View {
                 Button { model.ble.recheckStrapClock() } label: { Text("Set clock again") }
                     .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
                     .disabled(!live.connected || live.strapClockChecking)
-                Button { shareLog() } label: { Text("Share troubleshooting log") }
-                    .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
+                Button { shareLog() } label: {
+                    Text(preparingLog ? "Preparing…" : "Share troubleshooting log")
+                }
+                .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
+                .disabled(preparingLog)
+                if logFailed {
+                    Text("The log could not be shared. Close other open windows of the app and try again.")
+                        .font(StrandFont.footnote)
+                        .foregroundStyle(StrandPalette.statusWarning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -106,10 +117,13 @@ struct StrapClockCard: View {
     }
 
     private func shareLog() {
+        preparingLog = true
+        logFailed = false
         Task {
-            let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo)
-            FileExport.exportText(live.exportableLogText(extraHeaderLines: extra),
-                                  suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
+            let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo, within: 5)
+            logFailed = !FileExport.exportText(live.exportableLogText(extraHeaderLines: extra),
+                                               suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
+            preparingLog = false
         }
     }
 }
@@ -163,7 +177,7 @@ struct StrapAlarmStatusRow: View {
 struct PhoneAlarmCard: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var behavior: BehaviorStore
-    @AppStorage(PhoneAlarmStatus.enabledKey) private var enabled = true
+    @AppStorage(PhoneAlarmStatus.enabledKey) private var enabled = false
     @AppStorage(PhoneAlarmStatus.key) private var statusRaw = PhoneAlarmStatus.off.rawValue
 
     var body: some View {

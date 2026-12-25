@@ -1373,7 +1373,7 @@ private struct LiveLogCard: View {
             // Settings (#507) and Test Centre fetch these extras before exporting; without them this
             // site wrote a same-named file silently missing the "Strap & data" + funnel sections, so
             // which button someone pressed changed what a triager received.
-            let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo)
+            let extra = await DebugDataDiagnostics.dynamicLines(repo: model.repo, within: 5)
             FileExport.exportText(live.exportableLogText(extraHeaderLines: extra),
                                   suggestedName: FileExport.timestampedName("noop-strap-log", ext: "txt"))
         }

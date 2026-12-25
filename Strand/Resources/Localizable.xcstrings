@@ -1,6 +1,436 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Waking up and going to bed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufwachen und Schlafengehen."
+          }
+        }
+      }
+    },
+    "Wake me" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weck mich"
+          }
+        }
+      }
+    },
+    "The alarm is off. Your plan is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Wecker ist aus. Dein Plan bleibt gespeichert."
+          }
+        }
+      }
+    },
+    "No alarm in the next days." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den nächsten Tagen kein Wecker."
+          }
+        }
+      }
+    },
+    "Skip tomorrow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morgen auslassen"
+          }
+        }
+      }
+    },
+    "Skip %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ auslassen"
+          }
+        }
+      }
+    },
+    "%@: no alarm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: kein Wecker"
+          }
+        }
+      }
+    },
+    "%@: once at %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: einmal um %2$@"
+          }
+        }
+      }
+    },
+    "Back to plan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zum Plan"
+          }
+        }
+      }
+    },
+    "Different time today only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur heute andere Uhrzeit"
+          }
+        }
+      }
+    },
+    "Different time tomorrow only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur morgen andere Uhrzeit"
+          }
+        }
+      }
+    },
+    "Set alarm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellen"
+          }
+        }
+      }
+    },
+    "This only changes this app. An alarm in the Clock app rings anyway." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das gilt nur für diese App. Ein Wecker in der Uhr-App klingelt trotzdem."
+          }
+        }
+      }
+    },
+    "Regular plan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regulärer Plan"
+          }
+        }
+      }
+    },
+    "A day with a time of its own keeps it when you change the wake time above." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Tag mit eigener Uhrzeit behält sie, wenn du oben die Aufwachzeit änderst."
+          }
+        }
+      }
+    },
+    "%@: use the regular time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: reguläre Uhrzeit verwenden"
+          }
+        }
+      }
+    },
+    "Bedtime signal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlafenszeichen"
+          }
+        }
+      }
+    },
+    "Every day, weekends too: the strap buzzes and this iPhone shows a short message." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeden Tag, auch am Wochenende: Der Whoop vibriert und dieses iPhone zeigt eine kurze Nachricht."
+          }
+        }
+      }
+    },
+    "Try the signal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt ausprobieren"
+          }
+        }
+      }
+    },
+    "The buzz needs the strap connected and the app running in the background. Do not swipe the app away." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Vibrieren muss der Whoop verbunden sein und die App im Hintergrund laufen. Wisch die App nicht weg."
+          }
+        }
+      }
+    },
+    "For that you should be asleep at %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür solltest du um %@ schlafen."
+          }
+        }
+      }
+    },
+    "Notifications are off for this app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind für diese App aus."
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "If the strap does not buzz by itself, the app makes it buzz at the wake time. A double tap on the strap stops that." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn der Whoop nicht von selbst vibriert, lässt ihn die App zur Aufwachzeit vibrieren. Doppelt auf den Whoop tippen beendet das."
+          }
+        }
+      }
+    },
+    "Time for bed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit fürs Bett"
+          }
+        }
+      }
+    },
+    "Put the phone away and wind down." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leg das Handy weg und komm zur Ruhe."
+          }
+        }
+      }
+    },
+    "Late caffeine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spätes Koffein"
+          }
+        }
+      }
+    },
+    "Late meal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spätes Essen"
+          }
+        }
+      }
+    },
+    "Phone in bed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handy im Bett"
+          }
+        }
+      }
+    },
+    "Late workout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Später Sport"
+          }
+        }
+      }
+    },
+    "Sick" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krank"
+          }
+        }
+      }
+    },
+    "Tap what was true for this night." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe an, was für diese Nacht stimmt."
+          }
+        }
+      }
+    },
+    "Open the full journal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausführliches Tagebuch öffnen"
+          }
+        }
+      }
+    },
+    "Nothing saved for this night yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diese Nacht ist noch nichts gespeichert."
+          }
+        }
+      }
+    },
+    "Saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gespeichert."
+          }
+        }
+      }
+    },
+    "None of these" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts davon"
+          }
+        }
+      }
+    },
+    "What it does to your Charge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was es mit deiner Erholung macht"
+          }
+        }
+      }
+    },
+    "The average on nights with it against nights without it. Other things can play a part." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchschnitt der Nächte damit gegen Nächte ohne. Auch anderes kann mitspielen."
+          }
+        }
+      }
+    },
+    "%lld of %lld nights with, %lld of %lld without" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld Nächten mit, %3$lld von %4$lld ohne"
+          }
+        }
+      }
+    },
+    "no difference" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Unterschied"
+          }
+        }
+      }
+    },
+    "%lld points higher" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Punkte höher"
+          }
+        }
+      }
+    },
+    "%lld points lower" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Punkte niedriger"
+          }
+        }
+      }
+    },
+    "The log could not be shared. Close other open windows of the app and try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Protokoll konnte nicht geteilt werden. Schließ andere offene Fenster der App und versuch es nochmal."
+          }
+        }
+      }
+    },
     "Everyday": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Everyday"}},
@@ -44202,7 +44632,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strap vibrieren"
+            "value": "Whoop vibrieren lassen"
           }
         },
         "es": {
@@ -44382,7 +44812,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strap vibrieren"
+            "value": "Whoop vibrieren lassen"
           }
         },
         "en": {

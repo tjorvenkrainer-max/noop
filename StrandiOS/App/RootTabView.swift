@@ -340,7 +340,7 @@ struct RootTabView: View {
                 // `AICoachEngine.pendingPrompt`); this keeps the switch exhaustive and falls back to Coach if
                 // it ever reaches the host.
                 case .coach: CoachView()
-                case .alarms: SmartAlarmView()
+                case .alarms: AlarmPlanView()
                 }
             }
             // The Trends/Today fallbacks above emit TabRoute value pushes (#198), which need a
@@ -468,7 +468,6 @@ struct RootTabView: View {
                     MoreRow("Alarms", "alarm.fill", .alarms)
                     MoreRow("Live", "waveform.path.ecg", .live)
                     MoreRow("Workouts", "figure.run", .workouts)
-                    MoreRow("Journal", "square.and.pencil", .insights)
                     MoreRow("Health", "heart.text.square.fill", .health)
                     MoreRow("Stress", "bolt.heart.fill", .stress)
                     MoreRow("Breathe", "wind", .breathe)
@@ -488,6 +487,7 @@ struct RootTabView: View {
                 }
                 // Everything used rarely. Nothing is dropped, it is only folded away at first.
                 moreSection("Advanced", "Advanced") {
+                    MoreRow("Journal", "square.and.pencil", .quickJournal)
                     MoreRow("Intelligence", "brain.head.profile", .intelligence)
                     MoreRow("Lift Log", "dumbbell.fill", .liftLog)
                     MoreRow("Lab Book", "books.vertical.fill", .labBook)
@@ -586,7 +586,7 @@ private enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare
     case live, workouts, liftLog, health, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, noopLimitations
-    case alarms, automations, testCentre, siriShortcuts, powerSaving, settings, devices, weekReview
+    case alarms, automations, testCentre, siriShortcuts, powerSaving, settings, devices, weekReview, quickJournal
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -612,7 +612,7 @@ private enum MoreDestination: Hashable {
         case .noopLimitations: NoopLimitationsView()
         case .backupSync:      BackupSyncView()
         case .shortcutsExport: ShortcutExportSettingsView()
-        case .alarms:          SmartAlarmView()
+        case .alarms:          AlarmPlanView()
         case .automations:     AutomationsView()
         case .testCentre:      TestCentreView()
         case .siriShortcuts:   SiriShortcutsSettingsView()
@@ -620,6 +620,7 @@ private enum MoreDestination: Hashable {
         case .settings:        SettingsView()
         case .devices:         DevicesView()
         case .weekReview:      WeeklyDigestView()
+        case .quickJournal:    QuickJournalView()
         }
     }
 }

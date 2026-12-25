@@ -41,15 +41,16 @@ enum FileExport {
         "noop-\(profile)-\(platform)-v\(version)-\(timestamp(date)).zip"
     }
 
-    /// Write `text` to a file and let the user choose where it goes.
-    @MainActor
-    static func exportText(_ text: String, suggestedName: String) {
+    /// Write `text` to a file and let the user choose where it goes. Returns false when the user was never
+    /// asked, because the file could not be written or nothing could be shown.
+    @MainActor @discardableResult
+    static func exportText(_ text: String, suggestedName: String) -> Bool {
         #if os(macOS)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = suggestedName
         panel.canCreateDirectories = true
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? text.write(to: url, atomically: true, encoding: .utf8)
+        guard panel.runModal() == .OK, let url = panel.url else { return true }
+        return (try? text.write(to: url, atomically: true, encoding: .utf8)) != nil
         #else
         // Write to a temp file FIRST and only present the share sheet if the file actually exists.
         // The previous `try?` swallowed write failures, then handed an empty/missing path to the
@@ -59,9 +60,9 @@ enum FileExport {
         do {
             try text.write(to: url, atomically: true, encoding: .utf8)
         } catch {
-            return
+            return false
         }
-        present(activityItems: [url], cleanup: [url])
+        return present(activityItems: [url], cleanup: [url])
         #endif
     }
 
@@ -113,14 +114,15 @@ enum FileExport {
     #if os(iOS)
     /// Present `UIActivityViewController` and, once it closes, best-effort remove the URLs in
     /// `cleanup` so staged exports don't accumulate in `temporaryDirectory` across runs.
-    @MainActor
-    private static func present(activityItems: [Any], cleanup: [URL], completion: (() -> Void)? = nil) {
+    /// Returns false when there was nothing to present from.
+    @MainActor @discardableResult
+    private static func present(activityItems: [Any], cleanup: [URL], completion: (() -> Void)? = nil) -> Bool {
         guard let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .first(where: { $0.activationState == .foregroundActive }) ?? UIApplication.shared
                 .connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
               let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
-                ?? scene.windows.first?.rootViewController else { completion?(); return }
+                ?? scene.windows.first?.rootViewController else { completion?(); return false }
         // Present from the TOP-MOST controller, not the root (#455). When the caller is itself inside a
         // SwiftUI sheet — e.g. the Trends report is shown via `.sheet` — root already has that sheet
         // presented, so `root.present(...)` is a no-op ("already presenting…") and the share sheet never
@@ -128,6 +130,8 @@ enum FileExport {
         // up. (The Share-strap-log path worked only because Settings isn't a sheet — root had nothing on it.)
         var presenter = root
         while let next = presenter.presentedViewController, !next.isBeingDismissed { presenter = next }
+        // UIKit ignores a second presentation from the same controller, so do not claim to have shown one.
+        guard presenter.presentedViewController == nil else { completion?(); return false }
         let vc = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
         if !cleanup.isEmpty || completion != nil {
             // Fires after the share sheet is dismissed (saved or cancelled). We clean up staged files and
@@ -150,6 +154,7 @@ enum FileExport {
             pop.permittedArrowDirections = []
         }
         presenter.present(vc, animated: true)
+        return true
     }
     #endif
 

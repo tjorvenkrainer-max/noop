@@ -93,6 +93,14 @@ final class BehaviorStore: ObservableObject {
         stressAutoNudge = d.object(forKey: K.stressAutoNudge) as? Bool ?? false
         stressQuietHours = d.object(forKey: K.stressQuietHours) as? Bool ?? true
         stressUseResonancePace = d.object(forKey: K.stressUseResonance) as? Bool ?? true
+        #if os(iOS)
+        // An alarm that was never touched starts as a school-week plan, written out so every reader of
+        // these keys sees the same one. It stays off until it is switched on.
+        if [K.alarmOn, K.alarmTime, K.alarmWeekdays].allSatisfy({ d.object(forKey: $0) == nil }) {
+            d.set(6 * 60 + 50, forKey: K.alarmTime)
+            d.set(Array(2...6), forKey: K.alarmWeekdays)
+        }
+        #endif
         smartAlarmEnabled = d.object(forKey: K.alarmOn) as? Bool ?? false
         smartAlarmMinutes = d.object(forKey: K.alarmTime) as? Int ?? 7 * 60       // 07:00
         // Stored as a plain [Int]; only valid weekday numbers (1…7) are kept so a corrupted defaults

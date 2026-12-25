@@ -245,6 +245,14 @@ final class AppModel: ObservableObject {
     private var readSpineCancellable: AnyCancellable?
     /// Daily re-arm timer for the single-instant firmware smart alarm (see scheduleDailySmartAlarmRearm).
     private var smartAlarmRearmTimer: Timer?
+    #if os(iOS)
+    /// See `runDueStrapSignals`.
+    private var strapSignalTimer: Timer?
+    private var lastStrapSignalCheck = Date.distantPast
+    /// The wake time the app still has to back up with a buzz of its own.
+    private var wakeBuzzDue: Date?
+    private var wakeBuzzTask: Task<Void, Never>?
+    #endif
 
     init() {
         let live = LiveState()
@@ -288,6 +296,9 @@ final class AppModel: ObservableObject {
         live.$heartRate.sink { [weak self] hr in
             guard let self else { return }
             self.ingestHR(heartRate: hr, rr: self.live.rr)
+            #if os(iOS)
+            self.checkStrapSignals()
+            #endif
         }.store(in: &hrCancellables)
         live.$rr.sink { [weak self] rr in
             guard let self else { return }
@@ -314,6 +325,9 @@ final class AppModel: ObservableObject {
             // PR #577 (iOS): mirror the strap's wake buzz to a local notification so a phone-in-pocket
             // user still gets woken; no-op on macOS / when wrist alerts are off.
             AppModel.postSmartAlarm()
+            #if os(iOS)
+            self.wakeBuzzDue = nil   // the strap did it by itself
+            #endif
             self.applySmartAlarm()
         }
         // Strap battery alerts (#368): low-battery warning + full-charge note. The notifier self-gates
@@ -398,6 +412,9 @@ final class AppModel: ObservableObject {
         if behavior.smartAlarmEnabled {
             applyPhoneAlarm(overrides: WindDownNudge.perDayWakeOverrides, enabled: PhoneAlarmStatus.isEnabled)
         }
+        #if os(iOS)
+        startStrapSignals()
+        #endif
         // Re-apply "Continuous HRV capture" on every (re)bond: if on, the strap should hold the dense
         // realtime stream armed even with no Live screen open, so it banks beat-to-beat R-R 24/7 for
         // better overnight HRV/recovery/sleep. The BLE reconciler arms it on the off→on edge; pushing it
@@ -1541,7 +1558,10 @@ final class AppModel: ObservableObject {
     private static let smartAlarmBackupId = "smart-alarm-wake-backup"
     private static var smartAlarmBackupIds: [String] {
         [smartAlarmBackupId] + (1...7).map { "\(smartAlarmBackupId)-d\($0)" }
+            + (0..<smartAlarmBackupSingles).map { "\(smartAlarmBackupId)-s\($0)" }
     }
+    /// Room for the one-time alarms that stand in for weekdays with an exception (`PhoneAlarmPlan`).
+    private static let smartAlarmBackupSingles = 30
 
     /// Schedule a BEST-EFFORT repeating daily backup wake notification for the smart alarm (#4 + #6).
     ///
@@ -1558,75 +1578,50 @@ final class AppModel: ObservableObject {
     /// notification permission — NOT the wrist-alerts master (#34): a wake backup must not depend on the
     /// unrelated HR/strain-alerts switch. When permission is undetermined the user is prompted here (they
     /// just enabled the alarm) and scheduled on grant, so the FIRST night is covered. Always removes the
-    /// prior set first, so a re-arm replaces rather than stacks. `weekdays` empty = every day (single daily
-    /// trigger); a non-empty set fans out to one weekday-pinned trigger per selected day. No-op on macOS.
+    /// prior set first, so a re-arm replaces rather than stacks. `slots` is the plan the system alarms use
+    /// too: one weekday-pinned trigger per day, one dated trigger per one-time alarm. No-op on macOS.
     /// `log` (optional): strap-log sink for the not-authorized bail (#401 close-out) — a silent no-op left a
     /// user whose backup never fired with nothing in the log. The caller wraps the sink in a main-actor hop
     /// (the auth check completes off-main). Diagnostic only.
     ///
-    /// #1864: `overrides` carries the per-weekday wake-time overrides (#554 / `WindDownNudge.perDayWakeOverrides`).
-    /// A weekday with an override fires at ITS OWN time, not the shared `minutes` — so a user who sets
-    /// "Tuesday 03:30" on the alarm screen is woken at 03:30 on Tuesday, not at the default time with only
-    /// the wind-down reminder shifting. An empty map (the default) is byte-for-byte the old path. Mirrors
-    /// Android's `SmartAlarmScheduler.arm` which reads `SmartAlarmStore.targetOverrides` per weekday.
-    static func scheduleSmartAlarmBackupNotification(minutes: Int, weekdays: Set<Int>,
-                                                     overrides: [Int: Int] = [:],
+    /// #1864: the slots carry the per-weekday times (`WindDownNudge.perDayWakeOverrides`), so a day with its
+    /// own time is woken at that time.
+    static func scheduleSmartAlarmBackupNotification(slots: [PhoneAlarmPlan.Slot],
                                                      log: ((String) -> Void)? = nil) {
         #if os(iOS)
         let center = UNUserNotificationCenter.current()
-        // Always clear BOTH the single and the per-day ids so switching modes (or editing the weekday set)
-        // never leaves an orphaned trigger or double-fires.
+        // Always clear every id this method can use, so editing the plan never leaves an orphaned trigger
+        // or double-fires.
         center.removePendingNotificationRequests(withIdentifiers: smartAlarmBackupIds)
         // #34: the backup follows THE ALARM, not the wrist-alerts master. This is only reached from
         // applySmartAlarm() with the alarm enabled, so the alarm being on IS the correct gate — a user who
         // sets a smart alarm but never turned on the separate wrist HR/strain alerts must still get a backup
         // wake. The old `notif.masterEnabled` guard suppressed it for exactly those users, so a strap that
         // couldn't arm left them with nothing.
-        let valid = weekdays.filter { (1...7).contains($0) }
-        // A non-empty selection that filters to nothing (only out-of-range numbers) has no day to fire on.
-        if !weekdays.isEmpty && valid.isEmpty { return }
-        // #1864: only valid override entries (day 1…7, minute in [0, 1440)) count; a day without an override
-        // uses the default `minutes`. When the map is empty this is byte-for-byte the old path.
-        let cleanOverrides = overrides.filter { (1...7).contains($0.key) && (0..<24 * 60).contains($0.value) }
+        guard !slots.isEmpty else { return }
 
-        // Build + add the repeating trigger(s). Factored so the already-authorized and the just-granted
-        // paths schedule identically.
+        // Build + add the triggers. Factored so the already-authorized and the just-granted paths
+        // schedule identically.
         func addRequests() {
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Smart alarm")
             content.body = String(localized: "Backup wake: your smart alarm time is here.")
             content.sound = .default
-            if weekdays.isEmpty {
-                // Every day. When overrides exist, fan out to per-weekday triggers (each at its own time)
-                // so an override on a day the weekday set doesn't restrict still fires at the right time.
-                // Without overrides this stays the single daily trigger (byte-for-byte the old path).
-                if cleanOverrides.isEmpty {
-                    let hour = minutes / 60
-                    let minute = minutes % 60
-                    var comps = DateComponents()
-                    comps.hour = hour
-                    comps.minute = minute
-                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                    center.add(UNNotificationRequest(identifier: smartAlarmBackupId, content: content, trigger: trigger))
-                } else {
-                    for weekday in 1...7 {
-                        let m = cleanOverrides[weekday] ?? minutes
-                        var comps = DateComponents()
-                        comps.weekday = weekday
-                        comps.hour = m / 60
-                        comps.minute = m % 60
-                        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
-                        center.add(UNNotificationRequest(identifier: "\(smartAlarmBackupId)-d\(weekday)",
-                                                         content: content, trigger: trigger))
-                    }
+            var singles = 0
+            for slot in slots {
+                if let once = slot.fireDate() {
+                    guard singles < smartAlarmBackupSingles else { continue }
+                    let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: once)
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+                    center.add(UNNotificationRequest(identifier: "\(smartAlarmBackupId)-s\(singles)",
+                                                     content: content, trigger: trigger))
+                    singles += 1
                 }
-            } else {
-                for weekday in valid {
-                    let m = cleanOverrides[weekday] ?? minutes
+                for weekday in slot.weekdays {
                     var comps = DateComponents()
                     comps.weekday = weekday   // Calendar weekday 1=Sun…7=Sat , fires weekly on that day
-                    comps.hour = m / 60
-                    comps.minute = m % 60
+                    comps.hour = slot.minutes / 60
+                    comps.minute = slot.minutes % 60
                     let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
                     center.add(UNNotificationRequest(identifier: "\(smartAlarmBackupId)-d\(weekday)",
                                                      content: content, trigger: trigger))
@@ -1697,16 +1692,29 @@ final class AppModel: ObservableObject {
             enabled: behavior.batteryAlerts)
     }
 
+    /// The next moment the alarm wakes the user, or nil when nothing is planned. What the strap and the
+    /// iPhone are armed with, and what the iPhone alarm screen shows, all come from here.
+    func nextAlarm(from now: Date = Date()) -> Date? {
+        guard behavior.smartAlarmEnabled else { return nil }
+        return Self.nextSmartAlarmDate(minutes: behavior.smartAlarmMinutes,
+                                       weekdays: behavior.smartAlarmWeekdays,
+                                       overrides: WindDownNudge.perDayWakeOverrides,
+                                       exceptions: AlarmExceptions.current(now: now),
+                                       from: now)
+    }
+
     func applySmartAlarm() {
+        #if os(iOS)
+        runDueStrapSignals()
+        planWakeBuzz()
+        #endif
         let overrides = WindDownNudge.perDayWakeOverrides
         guard behavior.smartAlarmEnabled else {
             ble.disableStrapAlarm()
             applyPhoneAlarm(overrides: overrides, enabled: false)
             return
         }
-        guard let next = Self.nextSmartAlarmDate(minutes: behavior.smartAlarmMinutes,
-                                                 weekdays: behavior.smartAlarmWeekdays,
-                                                 overrides: overrides) else {
+        guard let next = nextAlarm() else {
             // No enabled weekday in the next week (only possible from a corrupted set) , disarm rather
             // than arm a misleading time the user never asked for.
             ble.disableStrapAlarm()
@@ -1723,19 +1731,106 @@ final class AppModel: ObservableObject {
     /// The iPhone's own wake beside the strap buzz. Scheduled whether or not a strap is connected.
     private func applyPhoneAlarm(overrides: [Int: Int], enabled: Bool) {
         #if os(iOS)
-        WindDownNudge.refresh()   // the bedtime reminder counts back from this alarm
-        let minutes = behavior.smartAlarmMinutes
-        let weekdays = behavior.smartAlarmWeekdays
+        let slots = enabled
+            ? PhoneAlarmPlan.slots(minutes: behavior.smartAlarmMinutes, weekdays: behavior.smartAlarmWeekdays,
+                                   overrides: overrides, exceptions: AlarmExceptions.current())
+            : []
         let log: (String) -> Void = { [weak self] line in Task { @MainActor in self?.live.append(log: line) } }
         PhoneAlarm.apply(
-            slots: enabled ? PhoneAlarmPlan.slots(minutes: minutes, weekdays: weekdays, overrides: overrides) : [],
-            scheduleNotification: {
-                Self.scheduleSmartAlarmBackupNotification(minutes: minutes, weekdays: weekdays,
-                                                          overrides: overrides, log: log)
-            },
+            slots: slots,
+            scheduleNotification: { Self.scheduleSmartAlarmBackupNotification(slots: slots, log: log) },
             log: log)
         #endif
     }
+
+    #if os(iOS)
+    // MARK: Buzzes sent by the running app
+
+    /// How long the strap gets to report its own alarm before the app buzzes instead.
+    private static let wakeBuzzGrace: TimeInterval = 10
+    /// How late the app still buzzes for a wake time, for a strap that was out of range.
+    private static let wakeBuzzWindow: TimeInterval = 10 * 60
+
+    /// The bedtime signal replaces the reminder that was derived from the wake time, so the evening has one.
+    private func startStrapSignals() {
+        if WindDownNudge.isEnabled { WindDownNudge.setEnabled(false) }
+        BedtimeSignal.schedule()
+        planWakeBuzz()
+        let timer = Timer(timeInterval: 20, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.runDueStrapSignals() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        strapSignalTimer = timer
+    }
+
+    /// The heart-rate stream also runs in the background, where the timer stands still.
+    private func checkStrapSignals() {
+        let now = Date()
+        guard now.timeIntervalSince(lastStrapSignalCheck) >= 5 else { return }
+        lastStrapSignalCheck = now
+        runDueStrapSignals(now: now)
+    }
+
+    /// Send the buzzes only a running app can send: the bedtime signal, and the wake buzz when the strap
+    /// has not reported its own alarm (#2869: a strap can store the alarm and never fire it).
+    private func runDueStrapSignals(now: Date = Date()) {
+        let ready = live.connected && live.bonded
+        if ready, BedtimeSignal.buzzIsDue(now: now) {
+            BedtimeSignal.markBuzzed(now: now)
+            buzzBedtimeSignal()
+        }
+        if let due = wakeBuzzDue, now >= due.addingTimeInterval(Self.wakeBuzzGrace) {
+            let expired = now >= due.addingTimeInterval(Self.wakeBuzzWindow)
+            guard ready || expired else { return }
+            wakeBuzzDue = nextAlarm(from: now)
+            if !expired { startWakeBuzz() }
+        }
+    }
+
+    /// A wake time that has come but was not buzzed yet stays due. Everything else follows the settings.
+    private func planWakeBuzz(now: Date = Date()) {
+        guard behavior.smartAlarmEnabled else {
+            wakeBuzzDue = nil
+            stopWakeBuzz()
+            return
+        }
+        if let due = wakeBuzzDue, due <= now, now < due.addingTimeInterval(Self.wakeBuzzWindow) { return }
+        wakeBuzzDue = nextAlarm(from: now)
+    }
+
+    private func startWakeBuzz() {
+        live.append(log: Self.stamped("Wake: the strap reported no alarm of its own, buzzing it from the app"))
+        wakeBuzzTask?.cancel()
+        wakeBuzzTask = Task { [weak self] in
+            for _ in 0..<6 {
+                guard let self, !Task.isCancelled, self.live.connected else { break }
+                self.ble.buzzStrapOnce()
+                try? await Task.sleep(nanoseconds: 8_000_000_000)
+            }
+            if !Task.isCancelled { self?.wakeBuzzTask = nil }
+        }
+    }
+
+    /// Stop the wake buzz. Returns whether there was one.
+    @discardableResult
+    private func stopWakeBuzz() -> Bool {
+        defer { wakeBuzzTask = nil }
+        wakeBuzzTask?.cancel()
+        return wakeBuzzTask != nil
+    }
+
+    /// Opening the app is proof of being awake, so a wake buzz that is running or still due ends.
+    func userOpenedApp(now: Date = Date()) {
+        stopWakeBuzz()
+        if let due = wakeBuzzDue, due <= now { wakeBuzzDue = nextAlarm(from: now) }
+    }
+
+    /// Three short buzzes, acknowledged so a busy link cannot drop them silently.
+    func buzzBedtimeSignal() {
+        live.append(log: Self.stamped("Bedtime signal: asking the strap to buzz"))
+        ble.send(.runHapticsPattern, payload: [2, 3, 0, 0, 0], writeType: .withResponse)
+    }
+    #endif
 
     /// Compute the next fire date for the smart alarm, honouring the weekday selection.
     /// - `minutes`: target wake time, minutes since local midnight.
@@ -1744,12 +1839,15 @@ final class AppModel: ObservableObject {
     /// - `overrides`: per-weekday wake-time overrides (#554 / #1864). A weekday with an override uses
     ///   ITS OWN time instead of `minutes`; a day without one falls back to `minutes`. Only valid
     ///   entries (day 1…7, minute in [0, 1440)) count. An empty map is byte-for-byte the old path.
+    /// - `exceptions`: one-time changes per day (`AlarmExceptions`). A skipped day never fires, and a day
+    ///   with a time of its own fires at that time even when its weekday is off.
     /// Returns the next strictly-future date matching the time on an enabled weekday, scanning today
-    /// plus the next 7 days, or nil if no enabled weekday falls in that range. Pure + side-effect-free
+    /// plus the next 7 days (14 with exceptions, so a skipped once-a-week alarm finds the week after), or nil if no enabled weekday falls in that range. Pure + side-effect-free
     /// so it can be unit-tested against a fixed clock.
     nonisolated static func nextSmartAlarmDate(minutes: Int,
                                                weekdays: Set<Int>,
                                                overrides: [Int: Int] = [:],
+                                               exceptions: [String: Int] = [:],
                                                from now: Date = Date(),
                                                calendar cal: Calendar = .current) -> Date? {
         let valid = weekdays.filter { (1...7).contains($0) }
@@ -1761,14 +1859,16 @@ final class AppModel: ObservableObject {
         let cleanOverrides = overrides.filter { (1...7).contains($0.key) && (0..<24 * 60).contains($0.value) }
         // Scan today (offset 0) through +7 days so a once-a-week alarm picked for "today, already
         // passed" still resolves to the same weekday next week.
-        for offset in 0...7 {
+        for offset in 0...(exceptions.isEmpty ? 7 : 14) {
             guard let day = cal.date(byAdding: .day, value: offset, to: now) else { continue }
+            let once = exceptions[AlarmExceptions.dayKey(day, calendar: cal)]
+            if once == AlarmExceptions.skip { continue }
             // Resolve this calendar day's weekday FIRST, so the per-day override time is applied BEFORE
             // the strictly-future check — a later override time on today can make today's occurrence
             // still pending (mirrors Android's `nextSmartAlarmEpochSec`).
             let dow = cal.component(.weekday, from: day)
-            if !weekdays.isEmpty && !valid.contains(dow) { continue }
-            let wakeMin = cleanOverrides[dow] ?? minutes
+            if once == nil && !weekdays.isEmpty && !valid.contains(dow) { continue }
+            let wakeMin = once ?? cleanOverrides[dow] ?? minutes
             let hour = wakeMin / 60
             let minute = wakeMin % 60
             guard let fire = cal.date(bySettingHour: hour, minute: minute, second: 0, of: day) else { continue }
@@ -1809,6 +1909,12 @@ final class AppModel: ObservableObject {
     var strapDoubleTapOverride: (@MainActor () -> Void)?
 
     private func handleDoubleTap() {
+        #if os(iOS)
+        if stopWakeBuzz() {
+            live.append(log: Self.stamped("Double-tap → wake buzz stopped"))
+            return
+        }
+        #endif
         let now = Date()
         let since = now.timeIntervalSince(lastDoubleTapAt)
         guard since > 1.2 else {   // debounce repeats

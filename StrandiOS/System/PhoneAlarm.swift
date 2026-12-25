@@ -62,8 +62,9 @@ enum PhoneAlarm {
                 log("iPhone alarm: permission not granted, using a notification instead")
                 return false
             }
-            // This runs on every strap connect. Leave a matching plan alone: cancelling and re-adding it
-            // could silence an alarm that is ringing right now.
+            // This runs on every strap connect. Never touch the plan while an alarm rings, because
+            // re-planning cancels it, and leave a matching plan alone.
+            if try manager.alarms.contains(where: { $0.state == .alerting }) { return true }
             let encoder = JSONEncoder()
             encoder.outputFormatting = .sortedKeys   // compared byte for byte across launches
             let plan = try encoder.encode(slots)
@@ -72,9 +73,13 @@ enum PhoneAlarm {
             }
             clearSystemAlarms()
             for slot in slots {
-                let schedule = Alarm.Schedule.relative(.init(
-                    time: .init(hour: slot.minutes / 60, minute: slot.minutes % 60),
-                    repeats: .weekly(slot.weekdays.compactMap(weekday))))
+                let schedule: Alarm.Schedule
+                if let once = slot.fireDate() {
+                    schedule = .fixed(once)
+                } else {
+                    schedule = .relative(.init(time: .init(hour: slot.minutes / 60, minute: slot.minutes % 60),
+                                               repeats: .weekly(slot.weekdays.compactMap(weekday))))
+                }
                 let stop = AlarmButton(text: "Stop", textColor: .white, systemImageName: "stop.circle")
                 let alert = AlarmPresentation.Alert(title: "Smart alarm", stopButton: stop)
                 let attributes = AlarmAttributes<PhoneAlarmMetadata>(
