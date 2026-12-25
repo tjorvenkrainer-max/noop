@@ -41,6 +41,8 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - **„Protokoll teilen“:** Der Knopf wartete ohne Anzeige auf alle Messreihen der letzten zwei Wochen. Jetzt zeigt er „Wird vorbereitet…“, wartet höchstens 5 Sekunden und meldet einen Fehler. Dass genau das die Ursache war, ist nicht bewiesen.
 - **Kurzes Tagebuch:** Fünf Fragen unter Mehr > Erweitert, gespeichert wie im ausführlichen Tagebuch. Der Vergleich mit der Erholung erscheint ab 5 Nächten mit und 5 ohne.
 - **Sonst:** Name „Tjorvens App“ (Bundle-ID unverändert, sonst gingen die Daten verloren), Mond-Symbol, kürzeres Menü mit „Erweitert“, Wochenrückblick, Widget „Schlaf und Erholung“, Nachtbild auf allen Seiten im dunklen Modus.
+- **Geprüft:** 2344 App-Tests ohne Fehler, 2 übersprungen (Lauf 51859583680 auf Intel, dort ohne App-Fenster, weil dem Rechner die Grafik fehlt). Seiten im Simulator angeschaut. Danach nur noch eine doppelte Zeile im Wochenrückblick entfernt.
+- **Ungeprüft:** Vibration, Wecker und 21-Uhr-Zeichen am echten Whoop, Kurzbefehl mit echten Watch-Daten.
 - Neue Texte gibt es nur auf Englisch und Deutsch, Android ist nicht nachgezogen. Die Prüfungen dafür (`i18n_audit`, Paritäts-Liste) sind deshalb rot.
 
 ## Neue Startseite „Nachthimmel“ (Branch `startseite-nachthimmel`), im Simulator geprüft, auf dem Gerät ungetestet
