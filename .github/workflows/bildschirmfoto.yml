@@ -1,0 +1,65 @@
+# Temporary: simulator screenshots of the new pages. Removed again once they are checked.
+name: Bildschirmfotos
+on:
+  push:
+    branches: [claude/project-thread-9yvuze]
+    paths: ['.github/workflows/bildschirmfoto.yml']
+concurrency:
+  group: bildschirmfoto
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  shot:
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen && xcodegen generate
+      - name: Prepare for screenshots
+        run: |
+          sed -i '' 's/^        WidgetSnapshot.assertGroupProvisioned()//' StrandiOS/App/StrandiOSApp.swift
+          sed -i '' 's/selectedTab: Int = 0/selectedTab: Int = UserDefaults.standard.integer(forKey: "demo.tab")/' StrandiOS/App/RootTabView.swift
+          sed -i '' 's/^        .task { applyBedtime() }//' StrandiOS/Screens/AlarmPlanView.swift
+          sed -i '' 's/^        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)/        .scrollBounceBehavior(.basedOnSize, axes: .horizontal).defaultScrollAnchor(UserDefaults.standard.bool(forKey: "demo.bottom") ? .bottom : .top)/' Strand/Screens/ScreenScaffold.swift
+          git diff --stat
+      - name: Build
+        run: |
+          xcodebuild -scheme NOOPiOS -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet build
+      - name: Screenshots
+        run: |
+          set -x
+          APP=$(find build/dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -type d | head -1)
+          ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          rm -rf "$APP/Watch"
+          mkdir shots
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=[x for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone")];p=[x for x in d if x["name"] in ("iPhone 17","iPhone 16","iPhone 17 Pro")];print((p or d)[0]["udid"])')
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 21:46 --batteryState discharging --batteryLevel 80
+          xcrun simctl install "$UDID" "$APP"
+          shot() { n=$1; shift; xcrun simctl terminate "$UDID" "$ID" || true
+            xcrun simctl launch "$UDID" "$ID" --demo-seed -noop.appLanguage de -AppleLanguages "(de)" -AppleLocale de_AT -theme.appearance dark "$@"
+            sleep "${WAIT:-20}"; xcrun simctl io "$UDID" screenshot "shots/$n.png"; }
+          DAYS='<array><integer>2</integer><integer>3</integer><integer>4</integer><integer>5</integer><integer>6</integer></array>'
+          ALARM=(--demo-screen alarms -behavior.smartAlarmEnabled '<true/>' -behavior.smartAlarmMinutes '<integer>410</integer>' -behavior.smartAlarmWeekdays "$DAYS")
+          SKIP=$(date -v+1d +%Y-%m-%d)
+          WAIT=60 shot heute0
+          WAIT=40 shot heute
+          shot mehr -demo.tab 4
+          shot mehr-unten -demo.tab 4 -demo.bottom YES -more.expandedGroups "Everyday,Devices and data,Looking back,Advanced"
+          shot wecker-aus --demo-screen alarms
+          shot wecker "${ALARM[@]}"
+          shot wecker-unten "${ALARM[@]}" -demo.bottom YES
+          shot wecker-ausnahme "${ALARM[@]}" -behavior.smartAlarmWeekdays '<array/>' -alarm.exceptions "<dict><key>$SKIP</key><integer>-1</integer></dict>"
+          shot tagebuch --demo-screen journal
+          shot tagebuch-unten --demo-screen journal -demo.bottom YES
+          shot woche --demo-screen weekreview
+          shot schlaf --demo-screen sleep
+          shot geraete --demo-screen devices
+          shot trends --demo-screen trends
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
