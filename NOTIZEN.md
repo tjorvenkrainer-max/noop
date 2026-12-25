@@ -33,7 +33,7 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - **7 Aufräumen:** Die Karte „Recovery Vitals“ ist ausgeblendet, weil Morgenkarte und Kennzahlen dieselben Werte zeigen. Sie lässt sich unter „Anpassen“ zurückholen. Die leere Trainingskarte entfällt, die Abstände sind größer.
 
 ## Neue Startseite „Nachthimmel“ (Branch `startseite-nachthimmel`), im Simulator geprüft, auf dem Gerät ungetestet
-- Oben links steht auf „Heute“ der Name „Tjorven“ statt des Seitentitels (`ownerName` in `LiquidTodayView.swift`), an früheren Tagen weiter der Tag.
+- Oben links steht auf „Heute“ der Name „Tjorven Krainer“ (zwei Zeilen) statt des Seitentitels (`ownerName` in `LiquidTodayView.swift`), an früheren Tagen weiter der Tag.
 - Darunter auf dem Nachtbild: Schlafdauer, Abstand zum Ziel und ein Streifen von Einschlafen bis Aufwachen (je heller, desto tiefer der Schlaf). Danach eine Karte mit Erholung, HRV, Ruhepuls und Belastung. Die Karte „Dein Morgen“, die drei Ringe und der NOOP-Schriftzug entfallen. Tipps und 30-Tage-Schnitte der alten Karte gibt es damit nicht mehr.
 - „Keine Daten“ trotz erkannter Nacht: Die Nacht wird zuerst gespeichert, die Tageswerte folgen erst am Ende derselben Auswertung. Die Seite liest jetzt auch die gespeicherte Nacht. Am Gerät nicht nachgestellt, die Ursache ist aus dem Code abgeleitet.
 - Auf Deutsch heißt „Charge“ jetzt überall „Erholung“ und „Rest“ überall „Schlafqualität“. Android hat die alten Namen.

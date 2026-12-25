@@ -251,7 +251,8 @@ struct LiquidTodayView: View {
                           todayKey: Repository.logicalDayKey(Date()))
     }
     /// Whose app this is. It stands where the page title was: the tab bar already says "Today".
-    private static let ownerName = "Tjorven"
+    /// Two lines, because the header controls leave no room for both names side by side.
+    private static let ownerName = "Tjorven\nKrainer"
 
     /// The big header title: the owner's name today, Yesterday / weekday for older days.
     private var dayTitle: String {
@@ -636,7 +637,7 @@ struct LiquidTodayView: View {
                 NightHeadlineView(night: night, isToday: selectedDayOffset == 0)
             }
             .buttonStyle(LiquidPressStyle())
-            .padding(.top, showsNightPhoto ? 76 : 36)
+            .padding(.top, showsNightPhoto ? 48 : 36)
             .padding(.bottom, 10)
         }
         // The photo is dark in either appearance, so what stands on it always uses the dark-theme text.
