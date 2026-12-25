@@ -1,0 +1,24 @@
+# Temporary: StrandTests on an Intel runner while the arm64 macOS pool is out of capacity.
+name: Tests (Intel)
+on:
+  push:
+    branches: [claude/project-thread-9yvuze]
+    paths: ['.github/workflows/tests-intel.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen && xcodegen generate
+      - run: >-
+          set -o pipefail;
+          xcodebuild -scheme Strand -configuration Debug -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO test 2>&1 | tee test.log | grep -E "error:|failed|Executed|TEST|warning: unre" 
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testlog
+          path: test.log
