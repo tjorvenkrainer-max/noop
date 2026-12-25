@@ -1,4 +1,4 @@
-# Temporary, run 2: simulator screenshots of the new pages. Removed again once they are checked.
+# Temporary, run 3: simulator screenshots of the new pages. Removed again once they are checked.
 name: Bildschirmfotos
 on:
   push:
@@ -44,20 +44,13 @@ jobs:
           DAYS='<array><integer>2</integer><integer>3</integer><integer>4</integer><integer>5</integer><integer>6</integer></array>'
           ALARM=(--demo-screen alarms -behavior.smartAlarmEnabled '<true/>' -behavior.smartAlarmMinutes '<integer>410</integer>' -behavior.smartAlarmWeekdays "$DAYS")
           SKIP=$(date -v+1d +%Y-%m-%d)
-          WAIT=60 shot heute0
           WAIT=40 shot heute
-          shot mehr -demo.tab 4
-          shot mehr-unten -demo.tab 4 -demo.bottom YES -more.expandedGroups "Everyday,Devices and data,Looking back,Advanced"
-          shot wecker-aus --demo-screen alarms
-          shot wecker "${ALARM[@]}"
           shot wecker-unten "${ALARM[@]}" -demo.bottom YES
-          shot wecker-ausnahme "${ALARM[@]}" -behavior.smartAlarmWeekdays '<array/>' -alarm.exceptions "<dict><key>$SKIP</key><integer>-1</integer></dict>"
-          shot tagebuch --demo-screen journal
-          shot tagebuch-unten --demo-screen journal -demo.bottom YES
           shot woche --demo-screen weekreview
           shot schlaf --demo-screen sleep
           shot geraete --demo-screen devices
           shot trends --demo-screen trends
+          shot woche-unten --demo-screen weekreview -demo.bottom YES
       - uses: actions/upload-artifact@v4
         if: always()
         with:
