@@ -1,0 +1,47 @@
+name: Bildschirmfoto Heute
+on:
+  push:
+    branches: [startseite-bildschirmfoto]
+concurrency:
+  group: bildschirmfoto
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  shot:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build
+        run: |
+          xcodebuild -scheme NOOPiOS -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet build
+      - name: Screenshots
+        run: |
+          set -x
+          APP=$(find build/dd/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' -type d | head -1)
+          ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          rm -rf "$APP/Watch"
+          mkdir shots
+          xcrun simctl list devices available | grep iPhone
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=[x for v in json.load(sys.stdin)["devices"].values() for x in v if x["name"].startswith("iPhone")];p=[x for x in d if x["name"] in ("iPhone 17","iPhone 16","iPhone 17 Pro")];print((p or d)[0]["udid"])')
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 11:46 --batteryState discharging --batteryLevel 80
+          xcrun simctl install "$UDID" "$APP"
+          shot() { n=$1; shift; xcrun simctl terminate "$UDID" "$ID" || true
+            xcrun simctl launch "$UDID" "$ID" --demo-seed -noop.appLanguage de -AppleLanguages "(de)" -AppleLocale de_AT "$@"
+            sleep 45; xcrun simctl io "$UDID" screenshot "shots/$n.png"; }
+          shot dunkel -theme.appearance dark
+          shot dunkel2 -theme.appearance dark
+          shot hell -theme.appearance light
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.runner }}
+          path: shots

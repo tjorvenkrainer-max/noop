@@ -70,7 +70,7 @@ struct StrandiOSApp: App {
         // Debug-only canary: trips if the App Group entitlement is missing on this target before any
         // silent no-op (PendingIntents, WidgetSnapshot.publish, Live Activity) can mask the issue as
         // "the widget doesn't show anything yet." No-op in Release.
-        WidgetSnapshot.assertGroupProvisioned()
+        // screenshot branch: no app group
         // #510: register the scheduled debug auto-export's BGTask handler BEFORE launch finishes — iOS
         // only delivers a background task whose identifier was registered at launch AND listed in the
         // target's BGTaskSchedulerPermittedIdentifiers (project.yml). Without this the overnight drop
