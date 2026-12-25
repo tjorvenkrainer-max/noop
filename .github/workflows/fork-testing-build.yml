@@ -188,8 +188,11 @@ jobs:
 
   ios:
     needs: meta
-    # iOS 26 Liquid Glass (glassEffect) needs the iOS 26 SDK → Xcode 26 → macos-26.
-    runs-on: macos-26
+    # iOS 26 Liquid Glass (glassEffect) needs the iOS 26 SDK → Xcode 26. macos-15 carries it beside its
+    # default Xcode, and gets a runner where macos-26 jobs were dropped after 15 minutes in the queue.
+    runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
