@@ -217,6 +217,17 @@ enum WorkoutSource: Equatable {
         }
     }
 
+    /// Drop every Apple Watch row that lies mostly inside a session another source recorded, whatever the two
+    /// call the sport ("Functional Fitness" and "Strength Training" are one visit to the gym). The strap is
+    /// the main source; the Watch only fills gaps.
+    static func dropWatchShadows(_ rows: [WorkoutRow]) -> [WorkoutRow] {
+        let others = rows.filter { classify($0.source) != .apple }
+        guard !others.isEmpty else { return rows }
+        return rows.filter { row in
+            classify(row.source) != .apple || !others.contains { overlapsInTime($0, row) }
+        }
+    }
+
     /// Collapse cross-source duplicates of the same activity, keeping the richer row of each pair.
     /// Order-stable: walks the input once, and a row that duplicates one already kept is dropped (with
     /// the kept row swapped for the richer of the two). Single-source lists pass through unchanged.

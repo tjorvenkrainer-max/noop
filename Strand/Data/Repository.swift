@@ -1046,6 +1046,16 @@ final class Repository: ObservableObject {
         self.refreshSeq += 1
     }
 
+    /// Watch data arrived through the Shortcut. Part of it (steps, workouts) sits outside `refresh()`'s diff,
+    /// so make sure every screen re-reads even when that diff sees no change.
+    func reloadAfterWatchImport() async {
+        appleHealthCache = nil
+        appleHealthLoadedSeq = -1
+        let before = refreshSeq
+        await refresh()
+        if refreshSeq == before { refreshSeq += 1 }
+    }
+
     /// Per-source coverage counts for the Freshness Pipeline card. Pure over the rows already read.
     /// `nonisolated` (FIX 3) so `refresh()`'s detached merge task can call it off the main actor.
     nonisolated private static func computeFreshness(imported: [DailyMetric], computed: [DailyMetric],
@@ -2404,7 +2414,9 @@ final class Repository: ObservableObject {
     static func appleCompatibleKey(forWhoopKey key: String) -> String? {
         switch key {
         case "rhr":              return "resting_hr"
-        case "hrv", "spo2", "resp_rate", "avg_hr", "max_hr", "in_bed_min", "active_kcal":
+        // "hrv" is deliberately absent: Apple reports SDNN, the strap RMSSD. They are different measures of
+        // the same heart, so an Apple night must never fill a gap in the strap's series or its average.
+        case "spo2", "resp_rate", "avg_hr", "max_hr", "in_bed_min", "active_kcal":
             return key
         case "sleep_total_min":  return "asleep_min"
         case "sleep_deep_min":   return "deep_min"
@@ -2798,7 +2810,7 @@ final class Repository: ObservableObject {
         } else {
             deduped = WorkoutSource.dedupCrossSource(filtered)
         }
-        let visible = deduped.sorted { $0.startTs > $1.startTs }
+        let visible = WorkoutSource.dropWatchShadows(deduped).sorted { $0.startTs > $1.startTs }
         return await reconcileWorkoutHrWithTrace(visible, store: store)
     }
 
