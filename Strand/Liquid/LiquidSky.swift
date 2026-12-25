@@ -236,10 +236,23 @@ struct LiquidScaffoldSky: View {
     // the viewport, so every scaffold that passes `liquidScaffoldSky()` reads the SAME cached image and
     // draws it identically — seamless across tabs including More.
     @ObservedObject private var backgroundStore = BackgroundImageStore.shared
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// The iPhone pages share Today's night photo. Light appearance keeps the day sky: its dark titles would
+    /// be unreadable on the photo.
+    private var usesNightPhoto: Bool {
+        #if os(iOS)
+        return colorScheme == .dark
+        #else
+        return false
+        #endif
+    }
 
     var body: some View {
         if backgroundStore.isActive {
             BackgroundImageBackdrop()
+        } else if usesNightPhoto {
+            NightSkyBackdrop(height: 340)
         } else if showDayCycleBackground {
             LiquidSkyStatic(hour: nil, settleStrength: skyBehindCards ? 0.78 : 1)
                 .frame(maxWidth: .infinity, maxHeight: skyBehindCards ? .infinity : nil)

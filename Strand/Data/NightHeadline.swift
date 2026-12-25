@@ -11,12 +11,14 @@ import WhoopStore
 /// there (it carries hand edits); until then the blocks give the same figure the Sleep tab reads.
 struct NightHeadline: Equatable {
     var asleepMin: Double
-    /// Nil when only a total is known, which is all an Apple Watch row carries.
+    /// Nil when only a total is known.
     var bedTs: Int?
     var wakeTs: Int?
     var goalMin: Int
     /// The night's course in order, empty when only totals are stored.
     var course: [Span] = []
+    /// The night comes from the Apple Watch, so the page can say so.
+    var fromWatch = false
 
     struct Span: Equatable {
         var stage: SleepStage
@@ -45,10 +47,12 @@ struct NightHeadline: Equatable {
         let fromBlocks = SleepStageTotals.dailyAggregate(group.map { $0.stagesJSON })?.totalSleepMin
         if let asleep = measured(strapMin) ?? measured(fromBlocks) {
             return NightHeadline(asleepMin: asleep, bedTs: group.first?.effectiveStartTs, wakeTs: group.last?.endTs,
-                                 goalMin: goalMin, course: course(of: group))
+                                 goalMin: goalMin, course: course(of: group),
+                                 fromWatch: group.first?.deviceId == WorkoutSource.appleHealthSource)
         }
         // The Watch's total never borrows the strap's clock times: they may describe different stretches.
-        return measured(watchMin).map { NightHeadline(asleepMin: $0, bedTs: nil, wakeTs: nil, goalMin: goalMin) }
+        return measured(watchMin).map { NightHeadline(asleepMin: $0, bedTs: nil, wakeTs: nil, goalMin: goalMin,
+                                                              fromWatch: true) }
     }
 
     /// Spans below this are folded into their neighbour: at phone width they would be hairlines.

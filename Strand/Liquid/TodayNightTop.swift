@@ -4,7 +4,8 @@ import StrandDesign
 /// The night photo behind the top of Today. It fades into the canvas below, so the cards sit on the normal
 /// background. The same picture heads the Sleep tab.
 struct NightSkyBackdrop: View {
-    static let height: CGFloat = 560
+    /// Tall on Today, where the night's figures stand on it; a shorter strip heads the other pages.
+    var height: CGFloat = 560
 
     var body: some View {
         ZStack {
@@ -15,7 +16,7 @@ struct NightSkyBackdrop: View {
                            startPoint: .leading, endPoint: .trailing)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: Self.height, alignment: .top)
+        .frame(height: height, alignment: .top)
         .clipped()
         .mask {
             LinearGradient(stops: [.init(color: .black, location: 0.5), .init(color: .clear, location: 0.98)],
@@ -52,6 +53,10 @@ struct NightHeadlineView: View {
                     HStack {
                         Text(verbatim: Night.clockString(bed))
                         Spacer()
+                        if night.fromWatch {
+                            Label("Apple Watch", systemImage: "applewatch").font(StrandFont.footnote)
+                            Spacer()
+                        }
                         Text(verbatim: Night.clockString(wake))
                     }
                     .font(StrandFont.subhead)

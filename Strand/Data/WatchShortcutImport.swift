@@ -9,6 +9,10 @@ import WhoopStore
 ///     schlaf;Tief;2026-12-25T01:00:00+01:00;2026-12-25T01:40:00+01:00
 ///     workout;Laufen;2026-12-24T17:00:00+01:00;2026-12-24T17:45:00+01:00;410
 ///
+/// Or one block per kind, which needs no loop in the shortcut: the kind alone on a line, then the columns
+/// `werte`, `start` and `ende`, each followed by one entry per line. Shortcuts writes a list of samples
+/// inserted into a text exactly that way.
+///
 /// The kind is accepted in German or English, values with units and decimal commas are accepted, and dates
 /// may be ISO 8601 or the phone's own style. Everything lands under `apple-health`, never the strap source.
 ///
@@ -47,16 +51,57 @@ enum WatchShortcutImport {
         var out = Parsed()
         var seen = Set<String>()
         let dates = DateReader(timeZone: timeZone)
-        for (index, raw) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
-            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !line.isEmpty, seen.insert(line).inserted else { continue }
+        let input = Self.rows(text)
+        out.badLines = input.bad
+        for (number, line) in input.lines where seen.insert(line).inserted {
             if let understood = parseLine(line, dates: dates, now: now) {
                 if let record = understood { out.records.append(record) }
             } else {
-                out.badLines.append(index + 1)
+                out.badLines.append(number)
             }
         }
+        out.badLines.sort()
         return out
+    }
+
+    /// Every sample as one `type;value;start;end` line with the line it came from. A block whose columns
+    /// differ in length is refused whole: pairing them anyway would put values on the wrong times.
+    private static func rows(_ text: String) -> (lines: [(Int, String)], bad: [Int]) {
+        var lines: [(Int, String)] = [], bad: [Int] = []
+        var name: String?, header = 0, column: Int?
+        var columns: [[(Int, String)]] = [[], [], []]
+        func close() {
+            defer { name = nil; column = nil; columns = [[], [], []] }
+            guard let type = name, columns.contains(where: { !$0.isEmpty }) else { return }
+            guard columns[0].count == columns[1].count, columns[1].count == columns[2].count else {
+                bad.append(header)
+                return
+            }
+            for i in columns[0].indices {
+                lines.append((columns[0][i].0, [type, columns[0][i].1, columns[1][i].1, columns[2][i].1].joined(separator: ";")))
+            }
+        }
+        for (index, raw) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
+            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else { continue }
+            let word = line.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ": "))
+            if line.contains(";") {
+                close()
+                lines.append((index + 1, line))
+            } else if name != nil, let next = ["werte": 0, "values": 0, "start": 1, "ende": 2, "end": 2][word] {
+                column = next
+            } else if kind(word) != nil, column == nil || column == 2 {
+                // Not while values are being read: "Schlaf" is also a sleep stage's name.
+                close()
+                name = word; header = index + 1
+            } else if name != nil, let column {
+                columns[column].append((index + 1, line))
+            } else {
+                bad.append(index + 1)
+            }
+        }
+        close()
+        return (lines, bad)
     }
 
     /// nil = unreadable; `.some(nil)` = understood but deliberately not used ("in bed" is not sleep).

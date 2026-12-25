@@ -1,6 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Everyday": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Everyday"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Alltag"}}
+      }
+    },
+    "Devices and data": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Devices and data"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Geräte und Daten"}}
+      }
+    },
+    "Looking back": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Looking back"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Rückblick"}}
+      }
+    },
     "slept, goal reached": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"slept, goal reached"}},"de":{"stringUnit":{"state":"translated","value":"geschlafen, Ziel erreicht"}},"es":{"stringUnit":{"state":"translated","value":"dormido, objetivo cumplido"}},"fr":{"stringUnit":{"state":"translated","value":"de sommeil, objectif atteint"}},"pt-PT":{"stringUnit":{"state":"translated","value":"de sono, objetivo atingido"}}}},
     "slept, %@ under your goal": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"slept, %@ under your goal"}},"de":{"stringUnit":{"state":"translated","value":"geschlafen, %@ unter deinem Ziel"}},"es":{"stringUnit":{"state":"translated","value":"dormido, %@ por debajo de tu objetivo"}},"fr":{"stringUnit":{"state":"translated","value":"de sommeil, %@ sous ton objectif"}},"pt-PT":{"stringUnit":{"state":"translated","value":"de sono, %@ abaixo do teu objetivo"}}}},
     "Well recovered": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Well recovered"}},"de":{"stringUnit":{"state":"translated","value":"Gut erholt"}},"es":{"stringUnit":{"state":"translated","value":"Bien recuperado"}},"fr":{"stringUnit":{"state":"translated","value":"Bien récupéré"}},"pt-PT":{"stringUnit":{"state":"translated","value":"Bem recuperado"}}}},

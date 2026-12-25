@@ -56,7 +56,8 @@ final class NightHeadlineTests: XCTestCase {
     }
 
     func testTheWatchFillsInWithoutClockTimes() {
-        XCTAssertEqual(make([], watch: 420), NightHeadline(asleepMin: 420, bedTs: nil, wakeTs: nil, goalMin: 540))
+        XCTAssertEqual(make([], watch: 420), NightHeadline(asleepMin: 420, bedTs: nil, wakeTs: nil, goalMin: 540,
+                                                              fromWatch: true))
     }
 
     func testWatchWorkoutInsideAStrapWorkoutCountsOnce() {

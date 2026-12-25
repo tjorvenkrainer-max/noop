@@ -1,113 +1,94 @@
-# Apple Watch mit NOOP verbinden (Kurzbefehl)
+# Apple Watch mit Tjorvens App verbinden (Kurzbefehl)
 
-NOOP darf mit einer kostenlosen Apple-ID nicht selbst auf Apple Health zugreifen. Die App **Kurzbefehle** darf das. Dieser Kurzbefehl liest die Watch-Daten aus Health und gibt sie an NOOP weiter.
+Die App darf mit einer kostenlosen Apple-ID nicht selbst auf Apple Health zugreifen. Die App **Kurzbefehle** darf das. Dieser Kurzbefehl liest die Watch-Daten aus Health und gibt sie an die App weiter.
 
 **Einmal bauen dauert etwas, danach läuft es von allein.** Fang mit Schritt 1 bis 4 an (nur Schlaf) und teste. Wenn das klappt, ergänze den Rest.
 
 > Die Namen der Aktionen können je nach iOS-Version leicht anders heißen. Ich konnte die Anleitung nicht am iPhone ausprobieren. Wenn etwas anders heißt, nimm das ähnlichste und notiere es.
 
-## So sieht das Format aus
+## So funktioniert es
 
-Eine Zeile pro Messwert, die Teile mit Semikolon getrennt:
-
-```
-art;wert;start;ende
-```
-
-Beispiele:
-
-```
-schlaf;Tief;2026-01-10T01:00:00+01:00;2026-01-10T01:40:00+01:00
-puls;62;2026-01-10T06:00:00+01:00;2026-01-10T07:00:00+01:00
-schritte;8421;2026-01-10T00:00:00+01:00;2026-01-11T00:00:00+01:00
-workout;Laufen;2026-01-10T17:00:00+01:00;2026-01-10T17:45:00+01:00
-```
-
-Erlaubte Arten: `schlaf`, `puls`, `ruhepuls`, `hrv`, `schritte`, `temperatur`, `workout`.
+Du baust **einen** Textbaustein. Für jede Art von Daten gibt es darin einen Block mit drei Teilen: Werte, Start, Ende. Eine Schleife brauchst du nicht.
 
 ## Teil A: Schlaf (zuerst bauen)
 
 ### Schritt 1: Kurzbefehl anlegen
 1. Öffne die App **Kurzbefehle**.
 2. Tippe oben rechts auf **+**.
-3. Tippe oben auf den Namen und nenne ihn **Watch zu NOOP**.
+3. Tippe oben auf den Namen und nenne ihn **Watch zur App**.
 
 ### Schritt 2: Schlaf suchen
-1. Tippe unten auf das Suchfeld und suche **Health-Messungen suchen**. Tippe die Aktion an.
-2. Tippe auf das Wort für die Art der Messung und wähle **Schlaf** (oder „Schlafanalyse“).
-3. Tippe auf **Filter hinzufügen**. Stelle ein: **Startdatum** – **ist in den letzten** – **2** – **Tagen**.
-4. Tippe noch einmal auf **Filter hinzufügen**. Stelle ein: **Quelle** – **ist** – deine **Apple Watch**.
+1. Suche unten die Aktion **Health-Messungen suchen** und tippe sie an.
+2. Wähle als Art der Messung **Schlaf** (oder „Schlafanalyse“).
+3. Tippe auf **Filter hinzufügen**: **Startdatum** – **ist in den letzten** – **2** – **Tagen**.
+4. Tippe noch einmal auf **Filter hinzufügen**: **Quelle** – **ist** – deine **Apple Watch**.
 5. **Limit** bleibt aus.
 
-### Schritt 3: Jede Messung in eine Zeile verwandeln
-1. Suche die Aktion **Mit jedem wiederholen** und füge sie hinzu. Dort muss **Health-Messungen** stehen.
-2. Suche die Aktion **Text** und füge sie hinzu. Ziehe sie **zwischen** „Wiederholen“ und „Wiederholen beenden“.
-3. Schreibe in das Textfeld: `schlaf;`
-4. Tippe über der Tastatur auf die Variable **Wiederholungsobjekt**. Tippe dann im Text auf sie und wähle **Wert**.
-5. Schreibe `;`
-6. Füge wieder **Wiederholungsobjekt** ein, tippe darauf und wähle **Startdatum**. Stelle das **Datumsformat** auf **ISO 8601** und schalte **ISO-8601-Zeit einbeziehen** ein.
-7. Schreibe `;`
-8. Füge noch einmal **Wiederholungsobjekt** ein, wähle **Enddatum** und stelle dasselbe Datumsformat ein.
+### Schritt 3: Textbaustein
+1. Suche die Aktion **Text** und füge sie hinzu.
+2. Schreibe genau das hinein, jedes Wort in eine eigene Zeile:
 
-Im Textfeld steht jetzt: `schlaf;` Wert `;` Startdatum `;` Enddatum
+```
+schlaf
+werte
 
-### Schritt 4: An NOOP schicken und testen
-1. Suche ganz unten, **nach** „Wiederholen beenden“, die Aktion **Text** und füge sie hinzu.
-2. Füge dort die Variable **Wiederholungsergebnisse** ein.
-3. Suche die Aktion **Watch-Daten übernehmen** (von NOOP) und füge sie hinzu.
-4. Tippe auf **Daten** und wähle den **Text** aus Punkt 2.
-5. Tippe unten rechts auf **Abspielen** (▶).
-6. Beim ersten Mal fragt das iPhone, ob der Kurzbefehl Health lesen und Daten an NOOP geben darf. Tippe auf **Immer erlauben**.
-7. Öffne NOOP und gehe zu **Datenquellen**. Bei **Apple Watch per Kurzbefehl** stehen Uhrzeit und Menge der letzten Übernahme.
+start
 
-## Teil B: Weitere Werte ergänzen
+ende
 
-Für jede Art baust du dieselben Bausteine noch einmal ein: **Health-Messungen suchen**, **Mit jedem wiederholen**, darin ein **Text**. Setze sie **über** den letzten Text aus Schritt 4. Die Filter sind immer gleich: Startdatum in den letzten 2 Tagen, Quelle ist deine Apple Watch.
+```
 
-| Art der Messung in Health | Text beginnt mit | Zusätzlich einstellen |
+3. Setze den Cursor in die leere Zeile unter **werte**. Tippe über der Tastatur auf **Health-Messungen**. Tippe dann im Text auf diese Variable und wähle **Wert**.
+4. In die leere Zeile unter **start** kommt dieselbe Variable mit **Startdatum**. Stelle das **Datumsformat** auf **ISO 8601** und schalte **ISO-8601-Zeit einbeziehen** ein.
+5. In die leere Zeile unter **ende** kommt sie mit **Enddatum**, mit demselben Datumsformat.
+
+### Schritt 4: An die App schicken und testen
+1. Suche die Aktion **Watch-Daten übernehmen** (von Tjorvens App) und füge sie hinzu.
+2. Tippe auf **Daten** und wähle den **Text** aus Schritt 3.
+3. Tippe unten rechts auf **Abspielen** (▶).
+4. Beim ersten Mal fragt das iPhone nach Erlaubnis. Tippe auf **Immer erlauben**.
+5. Öffne die App: **Mehr > Geräte und Daten > Datenquellen**. Bei **Apple Watch per Kurzbefehl** stehen Uhrzeit und Menge.
+
+## Teil B: Weitere Werte
+
+Für jede Art fügst du **über** dem Textbaustein noch einmal **Health-Messungen suchen** ein, mit denselben zwei Filtern. Im selben Text kommt dann unten ein weiterer Block mit `werte`, `start` und `ende` dazu.
+
+| Art der Messung | Erste Zeile im Block | Zusätzlich einstellen |
 |---|---|---|
-| Schritte | `schritte;` | **Gruppieren nach: Tag** |
-| Herzfrequenz | `puls;` | **Gruppieren nach: Stunde** (sonst dauert es sehr lange) |
-| Ruheherzfrequenz | `ruhepuls;` | nichts |
-| Herzfrequenzvariabilität | `hrv;` | nichts |
-| Handgelenktemperatur (Schlaf) | `temperatur;` | nichts, falls angeboten |
-
-Der Rest der Zeile ist immer gleich: Wert `;` Startdatum `;` Enddatum.
+| Ruheherzfrequenz | `ruhepuls` | nichts |
+| Herzfrequenzvariabilität | `hrv` | nichts |
+| Schritte | `schritte` | **Gruppieren nach: Tag** |
+| Herzfrequenz | `puls` | **Gruppieren nach: Stunde** |
+| Handgelenktemperatur | `temperatur` | nichts, falls angeboten |
+| Trainings (Aktion **Trainings suchen**) | `workout` | bei `werte` die **Trainingsart** wählen |
 
 **Wichtig bei Schritten:** Ohne den Filter auf die Apple Watch zählt Health Watch und iPhone, und die Zahl wird zu hoch.
 
-**Danach:** Gehe zum letzten **Text** aus Schritt 4 und füge dort die **Wiederholungsergebnisse** jedes Blocks ein, jeweils in eine **eigene Zeile**.
-
-### Workouts
-1. Suche die Aktion **Trainings suchen** (oder „Workouts suchen“). Gibt es sie bei dir nicht, lass Workouts weg.
-2. Filter: Startdatum in den letzten 2 Tagen.
-3. Darunter **Mit jedem wiederholen** mit einem **Text**: `workout;` Trainingsart `;` Startdatum `;` Enddatum
-4. Füge auch diese Wiederholungsergebnisse unten in den letzten Text ein.
-
 ## Teil C: Automatisch starten
 
-Health ist bei gesperrtem iPhone nicht lesbar. Deshalb startet der Kurzbefehl, wenn du NOOP öffnest, denn dann ist das iPhone entsperrt.
+Health ist bei gesperrtem iPhone nicht lesbar. Deshalb startet der Kurzbefehl, wenn du die App öffnest, denn dann ist das iPhone entsperrt.
 
 1. Öffne **Kurzbefehle** und tippe unten auf **Automation**.
 2. Tippe auf **+** (oder **Neue Automation**).
 3. Wähle **App**.
-4. Wähle bei **App** die App **NOOP**. Lass nur **Wird geöffnet** angehakt.
+4. Wähle bei **App** **Tjorvens App**. Lass nur **Wird geöffnet** angehakt.
 5. Wähle **Sofort ausführen**. Schalte **Bei Ausführung benachrichtigen** aus.
-6. Tippe auf **Weiter** und wähle **Watch zu NOOP**.
+6. Tippe auf **Weiter** und wähle **Watch zur App**.
 
 ## Wenn etwas nicht klappt
 
 | Meldung oder Problem | Was tun |
 |---|---|
 | „Keine Watch-Daten empfangen“ | iPhone entsperren. In **Einstellungen > Apps > Health > Datenzugriff** prüfen, ob **Kurzbefehle** lesen darf. |
-| „Keine der … Zeilen war lesbar“ | Steht wirklich `art;wert;start;ende` da? Prüfe Semikolons und das Datumsformat ISO 8601. |
-| „… Zeilen übersprungen, erste: Zeile …“ | Der Rest wurde übernommen. Sieh dir die genannte Zeile an. |
-| „NOOP ist noch nicht bereit“ | NOOP öffnen, kurz warten, Kurzbefehl noch einmal starten. |
-| Aktion von NOOP fehlt | NOOP einmal öffnen, dann Kurzbefehle ganz schließen und neu öffnen. |
+| „Keine der … Zeilen war lesbar“ | Stehen `werte`, `start` und `ende` jeweils allein in einer Zeile? Ist das Datumsformat ISO 8601? |
+| „… Zeilen übersprungen, erste: Zeile …“ | Der Rest wurde übernommen. Beginnt dort ein Block, dann haben Werte, Start und Ende nicht gleich viele Einträge. |
+| „NOOP ist noch nicht bereit“ | App öffnen, kurz warten, Kurzbefehl noch einmal starten. |
+| Aktion der App fehlt | App einmal öffnen, dann Kurzbefehle ganz schließen und neu öffnen. |
 
 ## Gut zu wissen
 
 - Mehrfach senden ist harmlos. Es entstehen keine doppelten Einträge.
-- WHOOP bleibt die Hauptquelle. Die Watch füllt nur Lücken.
+- WHOOP bleibt die Hauptquelle. Die Watch füllt Lücken. Hat die Watch in einer Nacht mindestens eine Stunde mehr Schlaf erfasst, zählt die Watch-Nacht.
+- Der alte Aufbau mit Schleife und Semikolons funktioniert weiter.
 - Die HRV der Watch (SDNN) und die von WHOOP (RMSSD) werden nie verrechnet. Jede hat ihren eigenen Durchschnitt.
 - Alles bleibt auf deinem iPhone.

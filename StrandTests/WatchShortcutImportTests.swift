@@ -89,6 +89,55 @@ final class WatchShortcutImportTests: XCTestCase {
         XCTAssertTrue(strap.isEmpty, "Watch data must never land on the strap source")
     }
 
+    /// What Shortcuts writes when lists of samples go straight into one text.
+    func testBlocksOfColumnsReadLikeSingleLines() {
+        let parsed = WatchShortcutImport.parse("""
+        Schlaf
+        Werte
+        Kern
+        Schlaf
+        Start:
+        2026-12-25T00:00:00+01:00
+        2026-12-25T01:00:00+01:00
+        Ende:
+        2026-12-25T01:00:00+01:00
+        2026-12-25T01:30:00+01:00
+
+        ruhepuls
+        werte
+        ende
+        start
+        puls
+        werte
+        62
+        start
+        2026-12-25T06:00:00+01:00
+        ende
+        2026-12-25T07:00:00+01:00
+        """, now: now)
+        XCTAssertEqual(parsed.badLines, [])
+        XCTAssertEqual(parsed.records.map(\.kind), [.sleep, .sleep, .heart])
+        XCTAssertEqual(parsed.records.map(\.label), ["light", "light", ""])
+        XCTAssertEqual(parsed.records.last?.value, 62)
+    }
+
+    func testAColumnOfADifferentLengthIsRefusedWhole() {
+        let parsed = WatchShortcutImport.parse("""
+        puls
+        werte
+        62
+        64
+        start
+        2026-12-25T06:00:00+01:00
+        ende
+        2026-12-25T07:00:00+01:00
+        2026-12-25T08:00:00+01:00
+        schritte;800;2026-12-25T07:00:00+01:00;2026-12-25T08:00:00+01:00
+        """, now: now)
+        XCTAssertEqual(parsed.badLines, [1])
+        XCTAssertEqual(parsed.records.map(\.kind), [.steps])
+    }
+
     func testEmptyAndUnreadableInputExplainThemselves() async throws {
         let store = try await WhoopStore.inMemory()
         for text in ["", "hello"] {

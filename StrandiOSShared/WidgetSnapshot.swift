@@ -40,12 +40,23 @@ public struct WidgetSnapshot: Codable, Equatable {
     /// so the widget cannot show yesterday's afternoon under today's date while waiting for the first
     /// scorable hour after midnight.
     public var stressDay: Int?
+    /// Last night's sleep and the wearer's goal, in minutes, with the local day they were read for. Kept
+    /// apart from the score fields: a score may be carried over from yesterday, last night never is.
+    public var sleepMin: Int?
+    public var sleepGoalMin: Int?
+    public var sleepDay: Int?
+
+    /// Last night's minutes, or nil once the day they belong to is over.
+    public func sleepToday(now: Date = Date(), calendar: Calendar = .current) -> Int? {
+        sleepDay == WidgetSnapshot.localDayNumber(now, calendar: calendar) ? sleepMin : nil
+    }
 
     public init(recovery: Int?, bpm: Int?, batteryPct: Int?, bonded: Bool, updated: Date,
                 effort: Int? = nil, rest: Int? = nil, hrv: Int? = nil, restingHr: Int? = nil,
                 effortDisplay: String? = nil, effortWhoop: Bool? = nil,
                 hrSeries: [HrPoint]? = nil, stressSeries: [StressPoint]? = nil,
-                stressDay: Int? = nil) {
+                stressDay: Int? = nil,
+                sleepMin: Int? = nil, sleepGoalMin: Int? = nil, sleepDay: Int? = nil) {
         self.recovery = recovery
         self.bpm = bpm
         self.batteryPct = batteryPct
@@ -60,6 +71,9 @@ public struct WidgetSnapshot: Codable, Equatable {
         self.hrSeries = hrSeries
         self.stressSeries = stressSeries
         self.stressDay = stressDay
+        self.sleepMin = sleepMin
+        self.sleepGoalMin = sleepGoalMin
+        self.sleepDay = sleepDay
     }
 
     /// The curve to DRAW: what was published, unless it belongs to a day that is over.
@@ -146,7 +160,8 @@ public struct WidgetSnapshot: Codable, Equatable {
         // three-ring Home Screen layouts (and the large grid) preview with filled arcs, not dashes.
         WidgetSnapshot(recovery: 72, bpm: 58, batteryPct: 84, bonded: true, updated: Date(),
                        effort: 38, rest: 81, hrv: 64, restingHr: 52,
-                       effortDisplay: "38", effortWhoop: false)
+                       effortDisplay: "38", effortWhoop: false,
+                       sleepMin: 465, sleepGoalMin: 540, sleepDay: localDayNumber(Date()))
     }
 
     /// Honest runtime state when the app has not published a readable snapshot yet. Unlike
@@ -229,6 +244,9 @@ public struct WidgetSnapshot: Codable, Equatable {
             // midnight still reaches WidgetKit even when the new day has no scored hour yet.
             || previous.stressSeries != next.stressSeries
             || previous.stressDay != next.stressDay
+            || previous.sleepMin != next.sleepMin
+            || previous.sleepGoalMin != next.sleepGoalMin
+            || previous.sleepDay != next.sleepDay
     }
 
     /// A live-only update may reuse score fields only within the same local calendar day. At rollover,

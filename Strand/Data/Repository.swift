@@ -852,6 +852,7 @@ final class Repository: ObservableObject {
     private struct MergedCaches {
         let importedSleep: [String: ImportedSleepFigures]
         let days: [DailyMetric]
+        let watchNightDays: Set<String>
         let chargeBaselines: ChargeBaselines.Resolved
         let sleeps: [CachedSleepSession]
         let vitalRows: [SourcedDailyMetric]
@@ -960,6 +961,7 @@ final class Repository: ObservableObject {
         let activityFile = (try? await store.dailyMetrics(deviceId: Self.activityFileSource, from: fromDay, to: toDay)) ?? []
         let impSleep = await unionSleepSessions(store: store, from: lo, to: hi)
         let compSleep = await unionComputedSleepSessions(store: store, from: lo, to: hi)
+        let watchSleep = (try? await store.sleepSessions(deviceId: Self.appleHealthSource, from: lo, to: hi, limit: 4000)) ?? []
 
         // #2525: the Charge baselines' inputs, read on the main actor before detaching: today's local day
         // (the same local-calendar key the engine anchors its fold on) and the two recalibration epochs the
@@ -989,18 +991,20 @@ final class Repository: ObservableObject {
             // and IntelligenceEngine re-keys the computed DAILY row from it; collect those edited days so the
             // merge lets the computed row's SLEEP fields win there (imports still win on every un-edited day).
             let editedDays = Self.userEditedDays(compSleep)
+            let strapDays = Self.mergeDaily(imported: imported, computed: computed, userEditedDays: editedDays)
+            let watchNights = WatchNight.days(strap: strapDays, strapSleeps: impSleep + compSleep, watch: apple)
             return MergedCaches(
                 importedSleep: fig,
-                days: Self.mergeActivityFileSteps(
-                    into: Self.mergeDaily(imported: imported, computed: computed, userEditedDays: editedDays),
-                    activityFile
-                ),
+                days: WatchNight.fill(Self.mergeActivityFileSteps(into: strapDays, activityFile),
+                                      from: apple, days: watchNights),
+                watchNightDays: watchNights,
                 // From the two buckets BEFORE `mergeDaily` blends them: the rule needs to know which nights
                 // are imported and which are the wearer's own.
                 chargeBaselines: ChargeBaselines.resolve(imported: imported, own: computed,
                                                          anchorDay: chargeAnchorDay,
                                                          hrvEpoch: hrvEpoch, recoveryEpoch: recoveryEpoch),
-                sleeps: Self.mergeSleep(imported: impSleep, computed: compSleep),
+                sleeps: WatchNight.fill(Self.mergeSleep(imported: impSleep, computed: compSleep),
+                                        from: watchSleep, days: watchNights),
                 vitalRows: Self.sourceRows(imported: imported, computed: computed, apple: apple),
                 freshness: Self.computeFreshness(imported: imported, computed: computed, apple: apple,
                                                  importedSleeps: impSleep, computedSleeps: compSleep))
@@ -1021,6 +1025,7 @@ final class Repository: ObservableObject {
             && merged.importedSleep == importedSleep
             && merged.vitalRows == vitalRows
             && merged.freshness == freshness
+        watchNightDays = merged.watchNightDays
         guard !unchanged else { return }
 
         // One consistent publish per refresh: assign every cache, flip `loaded`, then bump `refreshSeq` so
@@ -1045,6 +1050,9 @@ final class Repository: ObservableObject {
         self.exploreAllCache = nil
         self.refreshSeq += 1
     }
+
+    /// The days whose night comes from the Apple Watch, as of the last `refresh()`.
+    private(set) var watchNightDays: Set<String> = []
 
     /// Watch data arrived through the Shortcut. Part of it (steps, workouts) sits outside `refresh()`'s diff,
     /// so make sure every screen re-reads even when that diff sees no change.
@@ -1396,6 +1404,7 @@ final class Repository: ObservableObject {
     /// hiding the day's extra blocks. Imported blocks still win on any day they cover (matching
     /// the dashboard's imported-wins merge); computed blocks fill days with no import.
     /// Oldest→newest by onset.
+    /// A night the Apple Watch tells (`WatchNight`) comes back as the Watch's own blocks.
     func allSleepSessions(days: Int = 4000) async -> [CachedSleepSession] {
         guard let store = await ensureStore() else { return [] }
         let now = Int(Date().timeIntervalSince1970)
@@ -1414,7 +1423,10 @@ final class Repository: ObservableObject {
         var importedDays = Set<Date>()
         for s in imported { importedDays.insert(endDay(s)) }
         let computedKept = computed.filter { !importedDays.contains(endDay($0)) }
-        return (imported + computedKept).sorted { $0.effectiveStartTs < $1.effectiveStartTs }
+        let strap = (imported + computedKept).sorted { $0.effectiveStartTs < $1.effectiveStartTs }
+        guard !watchNightDays.isEmpty else { return strap }
+        let watch = (try? await store.sleepSessions(deviceId: Self.appleHealthSource, from: lo, to: hi, limit: 4000)) ?? []
+        return WatchNight.fill(strap, from: watch, days: watchNightDays)
     }
 
     /// The persisted per-epoch MOTION series for each of `starts` (detected session start keys), keyed by

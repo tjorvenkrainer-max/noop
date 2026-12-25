@@ -62,7 +62,8 @@ struct RootTabView: View {
     /// leaving and re-entering the More tab (and relaunch), not reset to the seed every visit. Backed by an
     /// `@AppStorage` CSV string (keyed identically to the Android `MoreSectionPrefs`), bridged to a
     /// `Set<String>` through `MoreSectionPrefs` so the section logic below is unchanged.
-    @AppStorage(MoreSectionPrefs.storageKey) private var expandedMoreSectionsCSV = MoreSectionPrefs.defaultCSV
+    /// Own key: the groups differ from the shared `MoreSectionPrefs` ones, so an old choice cannot apply.
+    @AppStorage("more.expandedGroups") private var expandedMoreSectionsCSV = "Everyday,Devices and data,Looking back"
     private var expandedMoreSections: Set<String> { MoreSectionPrefs.decode(expandedMoreSectionsCSV) }
 
     /// V8 liquid redesign is the default Today; the Settings toggle lets a user fall back to the classic
@@ -463,59 +464,44 @@ struct RootTabView: View {
             ScreenScaffold(title: "More", subtitle: "Everything else, one tap away",
                            onRefresh: { await repo.refresh() },
                            topBackground: liquidScaffoldSky()) {
-                moreSection("Insights") {
-                    MoreRow("What Moves You", "wand.and.sparkles", .insightsHub)
-                    MoreRow("Intelligence", "brain.head.profile", .intelligence)
-                    // K3: Coach promoted to a top-level tab — no longer listed under More.
-                    MoreRow("Insights", "lightbulb.fill", .insights)
-                    MoreRow("Explore", "square.grid.2x2.fill", .explore)
-                    MoreRow("Compare", "rectangle.split.2x1.fill", .compare)
-                }
-                moreSection("Body") {
+                moreSection("Everyday", "Everyday") {
+                    MoreRow("Alarms", "alarm.fill", .alarms)
                     MoreRow("Live", "waveform.path.ecg", .live)
                     MoreRow("Workouts", "figure.run", .workouts)
-                    MoreRow("Lift Log", "dumbbell.fill", .liftLog)
+                    MoreRow("Journal", "square.and.pencil", .insights)
                     MoreRow("Health", "heart.text.square.fill", .health)
-                    MoreRow("Lab Book", "books.vertical.fill", .labBook)
                     MoreRow("Stress", "bolt.heart.fill", .stress)
                     MoreRow("Breathe", "wind", .breathe)
-                    MoreRow("Intervals", "timer", .intervals)
-                    // Experimental beat-to-beat regularity visualization — self-gates on its own consent.
-                    MoreRow("Rhythm", "waveform.path", .rhythm)
                 }
-                moreSection("Data") {
-                    MoreRow("Your Data, Fused", "square.stack.3d.up.fill", .fusedRecord)
-                    MoreRow("Apple Health", "heart.fill", .appleHealth)
-                    MoreRow("Mi Band", "figure.walk.motion", .miBand)
+                moreSection("Devices and data", "Devices and data") {
+                    MoreRow("Devices", "applewatch.side.right", .devices)
                     MoreRow("Data Sources", "externaldrive.fill", .dataSources)
+                    MoreRow("Apple Health", "heart.fill", .appleHealth)
                     MoreRow("Backup & Sync", "externaldrive.fill.badge.icloud", .backupSync)
-                    // #155: HealthKit-free Apple Health path for sideloaded installs (Siri Shortcut
-                    // reads the opt-in Documents/noop_sync.txt drop file).
-                    MoreRow("Shortcuts Export", "square.and.arrow.up.fill", .shortcutsExport)
-                    // The plain 4.0 vs 5.0/MG capability grid — what NOOP reads live off each strap.
-                    MoreRow("NOOP Limitations", "list.bullet.rectangle", .noopLimitations)
-                }
-                moreSection("App") {
-                    // #805/#811: the v7.3.1 #766 alarm consolidation moved Smart Alarm under a single
-                    // "Alarms" sidebar entry (RootView .smartAlarm) but the regression dropped the row
-                    // from the iPhone More list, leaving Alarms unreachable on iPhone. Restore it here
-                    // (route to SmartAlarmView, the cross-platform iOS/macOS surface).
-                    //
-                    // Notifications (RootView .notifications) is deliberately NOT added: that screen is
-                    // macOS-only (it picks which Mac apps tap your wrist via NSWorkspace, imports AppKit,
-                    // and project.yml excludes Screens/NotificationSettingsView.swift from the iOS target),
-                    // so it can't compile or apply on iPhone. iPhone's wrist-alert controls live on the
-                    // Automations screen instead. Its absence from the iPhone More list is correct.
-                    MoreRow("Alarms", "alarm.fill", .alarms)
-                    MoreRow("Automations", "wand.and.stars", .automations)
-                    // The Test Centre (the diagnostics + bug-report hub) gets a first-class home here, not
-                    // just buried in Settings, so the feedback loop is one tap from the More tab.
-                    MoreRow("Test Centre", "stethoscope", .testCentre)
-                    MoreRow("Siri & Shortcuts", "mic.fill", .siriShortcuts)
-                    // #477 lives here rather than inside Settings: the strap-battery levers are the
-                    // ones people reach for when a strap is running down, so they get their own row.
-                    MoreRow("Power saving", "battery.25", .powerSaving)
                     MoreRow("Settings", "gearshape.fill", .settings)
+                }
+                moreSection("Looking back", "Looking back") {
+                    MoreRow("What Moves You", "wand.and.sparkles", .insightsHub)
+                    MoreRow("Explore", "square.grid.2x2.fill", .explore)
+                    MoreRow("Compare", "rectangle.split.2x1.fill", .compare)
+                    MoreRow("Week in review", "calendar", .weekReview)
+                }
+                // Everything used rarely. Nothing is dropped, it is only folded away at first.
+                moreSection("Advanced", "Advanced") {
+                    MoreRow("Intelligence", "brain.head.profile", .intelligence)
+                    MoreRow("Lift Log", "dumbbell.fill", .liftLog)
+                    MoreRow("Lab Book", "books.vertical.fill", .labBook)
+                    MoreRow("Intervals", "timer", .intervals)
+                    // Experimental beat-to-beat regularity visualization; self-gates on its own consent.
+                    MoreRow("Rhythm", "waveform.path", .rhythm)
+                    MoreRow("Your Data, Fused", "square.stack.3d.up.fill", .fusedRecord)
+                    MoreRow("Mi Band", "figure.walk.motion", .miBand)
+                    MoreRow("Automations", "wand.and.stars", .automations)
+                    MoreRow("Power saving", "battery.25", .powerSaving)
+                    MoreRow("Siri & Shortcuts", "mic.fill", .siriShortcuts)
+                    MoreRow("Shortcuts Export", "square.and.arrow.up.fill", .shortcutsExport)
+                    MoreRow("NOOP Limitations", "list.bullet.rectangle", .noopLimitations)
+                    MoreRow("Test Centre", "stethoscope", .testCentre)
                 }
             }
             // The rows push MoreDestination VALUES so a re-tap of the More tab can pop them off the
@@ -544,9 +530,9 @@ struct RootTabView: View {
     /// `NoopCard` holding a `VStack(spacing: 0)` whose `MoreRow`s draw their own hairlines, clipped to the
     /// card's rounded shape so the last divider is trimmed inside the corners. Same idiom Settings/Health use.
     @ViewBuilder
-    private func moreSection<Rows: View>(_ title: String,
+    private func moreSection<Rows: View>(_ id: String, _ title: LocalizedStringKey,
                                          @ViewBuilder rows: @escaping () -> Rows) -> some View {
-        let isOpen = expandedMoreSections.contains(title)
+        let isOpen = expandedMoreSections.contains(id)
         VStack(alignment: .leading, spacing: 10) {
             // Tappable overline header: the same ALL-CAPS tracked label as before, now with a trailing
             // chevron that rotates open. A plain Button (not a SwiftUI DisclosureGroup) so the header keeps
@@ -556,7 +542,7 @@ struct RootTabView: View {
                     // Persist the toggle via the CSV-backed @AppStorage so the choice survives leaving and
                     // re-entering the More tab and relaunch (#860 item 2). MoreSectionPrefs owns encode/decode.
                     var open = expandedMoreSections
-                    if isOpen { open.remove(title) } else { open.insert(title) }
+                    if isOpen { open.remove(id) } else { open.insert(id) }
                     expandedMoreSectionsCSV = MoreSectionPrefs.encode(open)
                 }
             } label: {
@@ -600,7 +586,7 @@ private enum MoreDestination: Hashable {
     case insightsHub, intelligence, coach, insights, explore, compare
     case live, workouts, liftLog, health, labBook, stress, breathe, intervals, rhythm
     case fusedRecord, appleHealth, miBand, dataSources, backupSync, shortcutsExport, noopLimitations
-    case alarms, automations, testCentre, siriShortcuts, powerSaving, settings
+    case alarms, automations, testCentre, siriShortcuts, powerSaving, settings, devices, weekReview
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -632,6 +618,8 @@ private enum MoreDestination: Hashable {
         case .siriShortcuts:   SiriShortcutsSettingsView()
         case .powerSaving:     PowerSavingView()
         case .settings:        SettingsView()
+        case .devices:         DevicesView()
+        case .weekReview:      WeeklyDigestView()
         }
     }
 }

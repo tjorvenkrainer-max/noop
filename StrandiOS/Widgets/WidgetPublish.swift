@@ -98,6 +98,8 @@ extension WidgetSnapshot {
         // would decode the App Group blob twice on any publish that could not score, and this file
         // already went to the trouble of removing one such decode from the live path.
         let storedStress: WidgetSnapshot? = stress == nil ? load() : nil
+        let todayKey = Repository.localDayKey(now)
+        let lastNight = days.last(where: { $0.day == todayKey })?.totalSleepMin.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
         let snap = WidgetSnapshot(
             recovery: day?.recovery.map { Int($0.rounded()) },
             bpm: model.bpm ?? model.live.heartRate,
@@ -114,7 +116,10 @@ extension WidgetSnapshot {
             // nil when the curve could not be scored at all, which must not blank a widget that already
             // has one: carry the stored values forward instead of publishing an absence.
             stressSeries: stressPoints ?? storedStress?.stressSeries,
-            stressDay: stress?.day ?? storedStress?.stressDay
+            stressDay: stress?.day ?? storedStress?.stressDay,
+            sleepMin: lastNight,
+            sleepGoalMin: WindDownNudge.sleepNeedMinutes,
+            sleepDay: localDayNumber(now)
         )
         saveAndReloadIfChanged(snap)
     }
