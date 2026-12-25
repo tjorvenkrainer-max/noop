@@ -1,5 +1,6 @@
 import Foundation
 import StrandAnalytics
+import StrandDesign
 import WhoopStore
 
 /// The night the top of Today leads with: how long the wearer slept, when, and how that sits against the goal.
@@ -14,9 +15,13 @@ struct NightHeadline: Equatable {
     var bedTs: Int?
     var wakeTs: Int?
     var goalMin: Int
+    /// The night's course in order, empty when only totals are stored.
+    var course: [Span] = []
 
-    /// 0...1 of the goal, for the bar.
-    var goalFraction: Double { goalMin > 0 ? min(1, max(0, asleepMin / Double(goalMin))) : 0 }
+    struct Span: Equatable {
+        var stage: SleepStage
+        var seconds: Double
+    }
 
     /// Whole minutes still missing to the goal; 0 once it is reached.
     var shortfallMin: Int { max(0, goalMin - Int(asleepMin.rounded())) }
@@ -40,9 +45,34 @@ struct NightHeadline: Equatable {
         let fromBlocks = SleepStageTotals.dailyAggregate(group.map { $0.stagesJSON })?.totalSleepMin
         if let asleep = measured(strapMin) ?? measured(fromBlocks) {
             return NightHeadline(asleepMin: asleep, bedTs: group.first?.effectiveStartTs, wakeTs: group.last?.endTs,
-                                 goalMin: goalMin)
+                                 goalMin: goalMin, course: course(of: group))
         }
         // The Watch's total never borrows the strap's clock times: they may describe different stretches.
         return measured(watchMin).map { NightHeadline(asleepMin: $0, bedTs: nil, wakeTs: nil, goalMin: goalMin) }
+    }
+
+    /// Spans below this are folded into their neighbour: at phone width they would be hairlines.
+    private static let shortestSpan = 240.0
+
+    /// The blocks laid end to end, with the time out of bed between them counted as awake.
+    private static func course(of group: [CachedSleepSession]) -> [Span] {
+        var spans: [Span] = []
+        func add(_ stage: SleepStage, _ seconds: Double) {
+            guard seconds > 0 else { return }
+            if let last = spans.indices.last, spans[last].stage == stage || seconds < shortestSpan {
+                spans[last].seconds += seconds
+            } else {
+                spans.append(Span(stage: stage, seconds: seconds))
+            }
+        }
+        var previousEnd: Int?
+        for block in group {
+            guard let decoded = SleepView.decodeSegments(block.stagesJSON, sessionStart: block.effectiveStartTs)
+            else { return [] }
+            if let previousEnd { add(.awake, Double(block.effectiveStartTs - previousEnd)) }
+            for i in decoded.intervals { add(i.stage, i.end - i.start) }
+            previousEnd = block.endTs
+        }
+        return spans
     }
 }

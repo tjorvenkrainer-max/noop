@@ -250,14 +250,17 @@ struct LiquidTodayView: View {
         Self.maxDayOffset(earliestDayKey: repo.freshness.earliestDay,
                           todayKey: Repository.logicalDayKey(Date()))
     }
-    /// The big header title: Today / Yesterday / weekday for older days.
+    /// Whose app this is. It stands where the page title was: the tab bar already says "Today".
+    private static let ownerName = "Tjorven"
+
+    /// The big header title: the owner's name today, Yesterday / weekday for older days.
     private var dayTitle: String {
         switch selectedDayOffset {
         // #1013: these must localize — the header showed English "Today"/"Yesterday"/weekday even when the
         // system UI (tab bar etc.) was another language. "Today"/"Yesterday" go through String(localized:)
         // (matching the classic TodayView.dayNavLabel), and the weekday name is formatted in the user's
         // locale, not the en_US_POSIX one used only for machine day-keys.
-        case 0: return String(localized: "Today")
+        case 0: return Self.ownerName
         case 1: return String(localized: "Yesterday")
         default:
             return selectedLogicalDay.formatted(.dateTime.weekday(.wide).locale(AppLanguage.activeLocale))
@@ -633,7 +636,7 @@ struct LiquidTodayView: View {
                 NightHeadlineView(night: night, isToday: selectedDayOffset == 0)
             }
             .buttonStyle(LiquidPressStyle())
-            .padding(.top, showsNightPhoto ? 88 : 36)
+            .padding(.top, showsNightPhoto ? 76 : 36)
             .padding(.bottom, 10)
         }
         // The photo is dark in either appearance, so what stands on it always uses the dark-theme text.
@@ -678,44 +681,44 @@ struct LiquidTodayView: View {
         .accessibilityLabel("Start a live session. Beta. Silent strap coaching against today's Charge.")
     }
 
-    /// How recovered the wearer is, with the figures behind it. Every part opens its own detail screen.
+    /// How recovered the wearer is, with the figures behind it. Every part opens its own detail screen; the
+    /// words open the scoring guide.
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // #543 carry: an unscored today shows the last scored night's REAL Charge, and says whose it is.
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Button { guideSection = .charge } label: {
-                        HStack(spacing: 5) {
-                            Text("Charge").font(StrandFont.subhead)
-                            Image(systemName: "info.circle").font(.system(size: 12)).opacity(0.7)
+            HStack(alignment: .bottom) {
+                Button { guideSection = .charge } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        // #543 carry: an unscored today shows the last scored night's REAL Charge, and says so.
+                        Text(verbatim: chargeDisplay.verdict ?? String(localized: "Charge"))
+                            .font(StrandFont.rounded(19, weight: .semibold))
+                            .foregroundStyle(StrandPalette.textPrimary)
+                        Text(verbatim: chargeDisplay.verdict == nil ? chargeDisplay.note : String(localized: "Charge"))
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(StrandPalette.textSecondary)
+                        if let source = heroSourceLabel, source != strapName {
+                            Text(verbatim: source).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
                         }
-                        .foregroundStyle(StrandPalette.textSecondary)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("How Charge is calculated"))
-                    Text(verbatim: chargeDisplay.headline)
-                        .font(StrandFont.rounded(19, weight: .semibold))
-                        .foregroundStyle(StrandPalette.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let source = heroSourceLabel, source != strapName {
-                        Text(verbatim: source).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
-                    }
+                    .multilineTextAlignment(.leading)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("How Charge is calculated"))
                 Spacer(minLength: NoopMetrics.space3)
                 NavigationLink(value: TabRoute.metric(HeroRingMetric.charge)) {
-                    (Text(verbatim: intText(chargeDisplay.pct)).font(StrandFont.rounded(42, weight: .semibold))
-                        + Text(verbatim: chargeDisplay.pct == nil ? "" : " %").font(StrandFont.rounded(22, weight: .semibold)))
+                    (Text(verbatim: intText(chargeDisplay.pct)).font(TodayFigure.font(60))
+                        + Text(verbatim: chargeDisplay.pct == nil ? "" : "%").font(TodayFigure.font(28)))
                         .foregroundColor(chargeTint)
                         .lineLimit(1)
+                        .padding(.vertical, -10)
                 }
                 .buttonStyle(LiquidPressStyle())
                 .accessibilityLabel(Text("Charge"))
                 .accessibilityValue(Text(verbatim: chargeDisplay.pct.map { "\(Int($0.rounded())) %" } ?? String(localized: "No data")))
             }
-            TodayBar(fraction: frac(chargeDisplay.pct) ?? 0, colors: [chargeTint.opacity(0.65), chargeTint])
-                .padding(.top, NoopMetrics.space3)
-                .padding(.bottom, NoopMetrics.space4)
+            Rectangle().fill(StrandPalette.hairline).frame(height: 1)
+                .padding(.top, 20)
+                .padding(.bottom, 16)
             HStack(alignment: .top, spacing: NoopMetrics.space3) {
                 heroFigure("HRV", hrvRead.value, "ms", source: hrvRead.source, key: "hrv")
                 heroFigure(String(localized: "Resting HR"), restingHrRead.value, "bpm", source: restingHrRead.source, key: "rhr")
@@ -724,7 +727,7 @@ struct LiquidTodayView: View {
                            source: strapName, key: HeroRingMetric.effort)
             }
         }
-        .padding(18)
+        .padding(20)
         .background(NoopPanelSurface(cornerRadius: 24, elevated: true, surfaceOpacity: cardOpacity))
     }
 
@@ -741,12 +744,12 @@ struct LiquidTodayView: View {
     private func heroFigure(_ label: String, text: String, _ unit: String, source: String, key: String) -> some View {
         NavigationLink(value: TabRoute.metric(key)) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: label).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                (Text(verbatim: text).font(StrandFont.rounded(21, weight: .semibold))
+                (Text(verbatim: text).font(StrandFont.rounded(23, weight: .semibold))
                     .foregroundColor(StrandPalette.textPrimary)
                     + Text(verbatim: unit.isEmpty ? unit : " " + unit).font(StrandFont.caption)
                     .foregroundColor(StrandPalette.textTertiary))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(verbatim: label).font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if source != strapName, text != Self.noValueDash {
                     Text(verbatim: source).font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
@@ -2205,7 +2208,7 @@ struct LiquidTodayView: View {
         // weekday + month names regardless of the UI language. A locale-aware field template localizes both
         // the names AND the field order (e.g. fr "mercredi 4 juillet") in the user's locale.
         return selectedLogicalDay.formatted(
-            .dateTime.weekday(.wide).day().month(.wide).locale(AppLanguage.activeLocale))
+            .dateTime.weekday(.abbreviated).day().month(.wide).locale(AppLanguage.activeLocale))
     }
 
     /// Provenance caption for the recovery-vitals card, keyed on the row a vital actually came from — NOT a
@@ -2759,15 +2762,18 @@ extension LiquidTodayView {
             }
         }
 
-        /// The line under "Charge" in the hero card: a verdict on today's own score, or the reason there is none.
-        var headline: String {
-            switch self {
-            case .scored(let p):
-                if p >= 67 { return String(localized: "Well recovered") }
-                return p >= 34 ? String(localized: "Partly recovered") : String(localized: "Barely recovered")
-            case .carried(_, let caption): return caption
-            case .calibrating, .noData: return stateLabel
-            }
+        /// The hero card's word for the selected day's own score. Nil for a carried or missing one: last
+        /// night's verdict is not today's.
+        var verdict: String? {
+            guard case .scored(let p) = self else { return nil }
+            if p >= 67 { return String(localized: "Well recovered") }
+            return p >= 34 ? String(localized: "Partly recovered") : String(localized: "Barely recovered")
+        }
+
+        /// What the hero card says instead of a verdict: whose night the number is, or why there is none.
+        var note: String {
+            if case .carried(_, let caption) = self { return caption }
+            return stateLabel
         }
 
         /// The synthesis-card detail line while the baseline is still forming — the same "N of

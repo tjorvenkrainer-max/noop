@@ -30,12 +30,29 @@ final class NightHeadlineTests: XCTestCase {
         let h = make([night], strap: 560, watch: 300)
         XCTAssertEqual(h?.asleepMin, 560)
         XCTAssertEqual(h?.shortfallMin, 0)
-        XCTAssertEqual(h?.goalFraction, 1)
     }
 
     func testAnotherDaysNightNeverStandsInForThisOne() {
         XCTAssertNil(make([block("2026-12-23T23:00:00+01:00", "2026-12-24T07:00:00+01:00", asleep: 450)]))
         XCTAssertNil(make([], strap: 0, watch: 0))
+    }
+
+    /// Two fragments with half an hour out of bed between them; the one-minute light span folds away.
+    func testTheCourseJoinsFragmentsAndDropsHairlines() {
+        let bed = ts("2026-12-25T01:00:00+01:00")
+        func part(_ from: Int, _ spans: [(String, Int)]) -> CachedSleepSession {
+            var at = bed + from
+            let json = spans.map { stage, seconds -> String in
+                defer { at += seconds }
+                return "{\"start\":\(at),\"end\":\(at + seconds),\"stage\":\"\(stage)\"}"
+            }
+            return CachedSleepSession(startTs: bed + from, endTs: at, efficiency: nil, restingHr: nil, avgHrv: nil,
+                                      stagesJSON: "[" + json.joined(separator: ",") + "]")
+        }
+        let h = make([part(0, [("light", 3600), ("deep", 7200), ("light", 60)]), part(12_660, [("rem", 7200)])])
+        XCTAssertEqual(h?.course, [.init(stage: .light, seconds: 3600), .init(stage: .deep, seconds: 7260),
+                                   .init(stage: .awake, seconds: 1800), .init(stage: .rem, seconds: 7200)])
+        XCTAssertEqual(h?.asleepMin, 301)
     }
 
     func testTheWatchFillsInWithoutClockTimes() {
