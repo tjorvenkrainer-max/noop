@@ -46,6 +46,7 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - Aufgabe 0: Der unveränderte iOS-Bau ist nie gelaufen, weil GitHub keinen Mac frei hatte. Android und macOS waren grün. Danach habe ich gleich den neuen Stand gebaut.
 - Abweichung vom Auftrag: ein gemeinsames Release statt eines pro Aufgabe, wegen der langen Wartezeiten auf Mac-Rechner.
 - Der iOS-Job läuft jetzt mit Xcode 26.3 auf ARM- und Intel-Macs (`fork-testing-build.yml`). Einer von beiden reicht. „The job was not acquired“ heißt nur, dass kein Rechner frei war: den Lauf neu starten.
+- Paket-Tests (Lauf 51712343049): WhoopProtocol, StrandAnalytics, StrandImport, OuraProtocol, PolarProtocol und Backfill sind grün. WhoopStore, StrandDesign, NoopLocalAccess und SleepBench bekamen in vier Anläufen keinen Mac und sind ungeprüft. SleepPSG war in einem früheren Lauf grün.
 - In `tools-python` ist ein Test rot: Für „frühere Nacht“ fehlen weitere Sprachen. Gewollt sind nur Englisch und Deutsch.
 - Die .ipa fordert wie das Original HealthKit an. Daran habe ich nichts geändert, und die neuen Funktionen brauchen es nicht.
 
