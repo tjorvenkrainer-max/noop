@@ -45,6 +45,11 @@ public final class LiveState: ObservableObject {
     /// per-connection guards (`connectHandshakeDone`, the cmd-notify-confirmed flag) reset on disconnect,
     /// so the next connection can bump this again.
     @Published public var connectSettled: Int = 0
+    /// #2869: outcome of the latest strap-clock check. Survives a disconnect; `checkedAt` dates it.
+    @Published var strapClock: StrapClockStatus?
+    @Published var strapClockChecking = false
+    /// What the strap itself reported about the alarm written to it. Nil when none is set.
+    @Published var strapAlarm: StrapAlarmStatus?
     /// True ONLY when a non-WHOOP live source (currently the Oura ring) is actively streaming live HR.
     /// This is the green "STREAMING" signal for sources that have no WHOOP-style encrypted bond: it is
     /// DELIBERATELY separate from `bonded`, which carries WHOOP encrypted-bond + buzz semantics (it gates

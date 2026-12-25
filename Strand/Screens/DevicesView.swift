@@ -149,6 +149,7 @@ private struct DevicesContent: View {
                 // #1300 tier 2: compute the two-strap comparison off the giant body-modifier chain (attaching
                 // .task to the whole `body` tips the iOS type-check budget on this already-heavy view).
                 .task(id: activeDevices.count) { await loadStrapCompare() }
+            if model.ble.isWhoop4 { StrapClockCard() }
             // UPPERCASE overline section header, matching the liquid Today. Counts the paired bands so the
             // multi-WHOOP reality reads at a glance.
             sectionHead("YOUR BANDS", trailing: activeDevices.count == 1
