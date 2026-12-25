@@ -157,3 +157,53 @@ struct StrapAlarmStatusRow: View {
         }
     }
 }
+
+#if os(iOS)
+/// The iPhone's own alarm beside the strap buzz, and an honest line on how loud it can be.
+struct PhoneAlarmCard: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var behavior: BehaviorStore
+    @AppStorage(PhoneAlarmStatus.enabledKey) private var enabled = true
+    @AppStorage(PhoneAlarmStatus.key) private var statusRaw = PhoneAlarmStatus.off.rawValue
+
+    var body: some View {
+        NoopCard {
+            VStack(alignment: .leading, spacing: NoopMetrics.space3) {
+                Toggle(isOn: $enabled) {
+                    Text("Also ring on this iPhone")
+                        .font(StrandFont.headline)
+                        .foregroundStyle(StrandPalette.textPrimary)
+                }
+                .tint(StrandPalette.accent)
+                Text(detail)
+                    .font(StrandFont.footnote)
+                    .foregroundStyle(warns ? StrandPalette.statusWarning : StrandPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onChangeCompat(of: enabled) { _ in model.applySmartAlarm() }
+    }
+
+    private var status: PhoneAlarmStatus { PhoneAlarmStatus(rawValue: statusRaw) ?? .off }
+
+    private var warns: Bool {
+        behavior.smartAlarmEnabled && enabled && (status == .notification || status == .blocked)
+    }
+
+    private var detail: String {
+        guard behavior.smartAlarmEnabled, enabled else {
+            return String(localized: "Uses the wake time above. Works without a connected strap.")
+        }
+        switch status {
+        case .systemAlarm:
+            return String(localized: "Set as an iPhone alarm. It rings without a connected strap, and in silent mode.")
+        case .notification:
+            return String(localized: "Set as a notification only. You can miss it in silent mode or Focus. Also set an alarm in the Clock app.")
+        case .blocked:
+            return String(localized: "This iPhone will NOT ring: allow alarms or notifications for NOOP in Settings.")
+        case .off:
+            return String(localized: "Setting the iPhone alarm…")
+        }
+    }
+}
+#endif

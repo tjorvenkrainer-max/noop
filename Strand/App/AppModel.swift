@@ -394,6 +394,10 @@ final class AppModel: ObservableObject {
         // fire once and never re-arm , silent from day two. Re-arm daily so an always-on session keeps
         // waking the user.
         scheduleDailySmartAlarmRearm()
+        // The iPhone alarm must not depend on a strap ever connecting, so bring it in line at launch too.
+        if behavior.smartAlarmEnabled {
+            applyPhoneAlarm(overrides: WindDownNudge.perDayWakeOverrides, enabled: PhoneAlarmStatus.isEnabled)
+        }
         // Re-apply "Continuous HRV capture" on every (re)bond: if on, the strap should hold the dense
         // realtime stream armed even with no Live screen open, so it banks beat-to-beat R-R 24/7 for
         // better overnight HRV/recovery/sleep. The BLE reconciler arms it on the off→on edge; pushing it
@@ -1697,7 +1701,7 @@ final class AppModel: ObservableObject {
         let overrides = WindDownNudge.perDayWakeOverrides
         guard behavior.smartAlarmEnabled else {
             ble.disableStrapAlarm()
-            Self.cancelSmartAlarmBackupNotification()
+            applyPhoneAlarm(overrides: overrides, enabled: false)
             return
         }
         guard let next = Self.nextSmartAlarmDate(minutes: behavior.smartAlarmMinutes,
@@ -1706,19 +1710,30 @@ final class AppModel: ObservableObject {
             // No enabled weekday in the next week (only possible from a corrupted set) , disarm rather
             // than arm a misleading time the user never asked for.
             ble.disableStrapAlarm()
-            Self.cancelSmartAlarmBackupNotification()
+            applyPhoneAlarm(overrides: overrides, enabled: false)
             return
         }
         ble.armStrapAlarm(at: next)
         // Replace (remove + re-add by stable identifier) on every re-arm so the backup never stacks.
         // The log sink hops to the main actor because the auth check completes off-main and LiveState is
         // @MainActor - the same Task hop the importTraceSink uses.
-        Self.scheduleSmartAlarmBackupNotification(minutes: behavior.smartAlarmMinutes,
-                                                  weekdays: behavior.smartAlarmWeekdays,
-                                                  overrides: overrides,
-                                                  log: { [weak self] line in
-                                                      Task { @MainActor in self?.live.append(log: line) }
-                                                  })
+        applyPhoneAlarm(overrides: overrides, enabled: PhoneAlarmStatus.isEnabled)
+    }
+
+    /// The iPhone's own wake beside the strap buzz. Scheduled whether or not a strap is connected.
+    private func applyPhoneAlarm(overrides: [Int: Int], enabled: Bool) {
+        #if os(iOS)
+        let minutes = behavior.smartAlarmMinutes
+        let weekdays = behavior.smartAlarmWeekdays
+        let log: (String) -> Void = { [weak self] line in Task { @MainActor in self?.live.append(log: line) } }
+        PhoneAlarm.apply(
+            slots: enabled ? PhoneAlarmPlan.slots(minutes: minutes, weekdays: weekdays, overrides: overrides) : [],
+            scheduleNotification: {
+                Self.scheduleSmartAlarmBackupNotification(minutes: minutes, weekdays: weekdays,
+                                                          overrides: overrides, log: log)
+            },
+            log: log)
+        #endif
     }
 
     /// Compute the next fire date for the smart alarm, honouring the weekday selection.

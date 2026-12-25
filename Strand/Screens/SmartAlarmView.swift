@@ -51,7 +51,11 @@ struct SmartAlarmView: View {
                 windowHero
                 strapAlarmCard
                 strapRejectedCard   // #34: only shows when the strap keeps refusing the alarm
+                #if os(iOS)
+                PhoneAlarmCard()
+                #else
                 honestyCard
+                #endif
                 windDownCard
             }
         }
@@ -292,10 +296,7 @@ struct SmartAlarmView: View {
                             .foregroundStyle(StrandPalette.textTertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
-                        Text("Armed on the strap itself, so it can buzz at your wake time even if your phone is asleep or NOOP is closed. Sends the exact alarm command the official app sends, confirmed buzzing on a real WHOOP 4.0 (community wire capture + on-device test, #535). Keep a backup alarm for anything you truly can't miss.")
-                            .font(StrandFont.footnote)
-                            .foregroundStyle(StrandPalette.textTertiary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        StrapAlarmStatusRow()
                         // #1706: ask the strap what it actually has stored. The readback was otherwise
                         // only reachable by ARMING, so anyone whose alarm is off could not produce the
                         // frame that explains a wrong reported time.
