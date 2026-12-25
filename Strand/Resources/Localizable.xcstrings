@@ -1,6 +1,736 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@: up %@ on last week (average %lld, was %lld)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ höher als letzte Woche (im Schnitt %3$lld statt %4$lld)."
+          }
+        }
+      }
+    },
+    "%@: down %@ on last week (average %lld, was %lld)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ niedriger als letzte Woche (im Schnitt %3$lld statt %4$lld)."
+          }
+        }
+      }
+    },
+    "%@: same as last week (average %lld)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: gleich wie letzte Woche (im Schnitt %2$lld)."
+          }
+        }
+      }
+    },
+    "%@ A good sign." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Ein gutes Zeichen."
+          }
+        }
+      }
+    },
+    "%@ Worth a look." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Behalte das im Auge."
+          }
+        }
+      }
+    },
+    "Your Effort outpaced your Charge this week. Take it easier for a day or two." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast dich diese Woche mehr belastet, als du erholt warst. Mach es ein, zwei Tage ruhiger."
+          }
+        }
+      }
+    },
+    "Effort and Charge tracked together this week." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belastung und Erholung passen diese Woche gut zusammen."
+          }
+        }
+      }
+    },
+    "You carried more Charge than you spent this week. There is room for more." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du warst diese Woche besser erholt, als du dich belastet hast. Es ist noch Luft nach oben."
+          }
+        }
+      }
+    },
+    "Not enough Effort and Charge days this week to compare them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Woche gibt es noch zu wenige Tage mit Belastung und Erholung zum Vergleichen."
+          }
+        }
+      }
+    },
+    "The week is still too short to compare with last week." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Woche ist noch zu kurz für einen Vergleich mit letzter Woche."
+          }
+        }
+      }
+    },
+    "Last week has too few days with data to compare." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte Woche hat zu wenige Tage mit Daten für einen Vergleich."
+          }
+        }
+      }
+    },
+    "A steady week: nothing moved much from last week." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine ruhige Woche: Im Vergleich zu letzter Woche hat sich wenig verändert."
+          }
+        }
+      }
+    },
+    "1 paired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 gekoppelt"
+          }
+        }
+      }
+    },
+    "%lld paired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld gekoppelt"
+          }
+        }
+      }
+    },
+    "Data kept" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten bleiben"
+          }
+        }
+      }
+    },
+    "Reconnecting…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde neu…"
+          }
+        }
+      }
+    },
+    "Connected · not paired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbunden · nicht gekoppelt"
+          }
+        }
+      }
+    },
+    "Connected, but not paired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbunden, aber nicht gekoppelt"
+          }
+        }
+      }
+    },
+    "above your usual" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mehr als sonst bei dir"
+          }
+        }
+      }
+    },
+    "below your usual" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "weniger als sonst bei dir"
+          }
+        }
+      }
+    },
+    "about your usual" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wie sonst bei dir"
+          }
+        }
+      }
+    },
+    "stages approximate (on-device)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlafphasen ungefähr (am iPhone berechnet)"
+          }
+        }
+      }
+    },
+    "Sleep deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlaf gelöscht."
+          }
+        }
+      }
+    },
+    "Name the merged session" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib der zusammengelegten Einheit einen Namen"
+          }
+        }
+      }
+    },
+    "These sessions have no sport label yet. Pick one for the merged session." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Einheiten haben noch keine Sportart. Wähle eine für die zusammengelegte Einheit."
+          }
+        }
+      }
+    },
+    "Merge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenlegen"
+          }
+        }
+      }
+    },
+    "All sports" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Sportarten"
+          }
+        }
+      }
+    },
+    "Filter by sport" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Sportart filtern"
+          }
+        }
+      }
+    },
+    "All sources" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Quellen"
+          }
+        }
+      }
+    },
+    "Filter by source" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Quelle filtern"
+          }
+        }
+      }
+    },
+    "Clear filters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter löschen"
+          }
+        }
+      }
+    },
+    " · filtered" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · gefiltert"
+          }
+        }
+      }
+    },
+    "Typical effort, no data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übliche Belastung, keine Daten"
+          }
+        }
+      }
+    },
+    "Select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswählen"
+          }
+        }
+      }
+    },
+    "Finish selecting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl beenden"
+          }
+        }
+      }
+    },
+    "Select sessions to merge or delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einheiten zum Zusammenlegen oder Löschen auswählen"
+          }
+        }
+      }
+    },
+    "Merge (%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenlegen (%lld)"
+          }
+        }
+      }
+    },
+    "Delete (%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen (%lld)"
+          }
+        }
+      }
+    },
+    "Double-tap to select" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Auswählen doppeltippen"
+          }
+        }
+      }
+    },
+    "Imported history can't be merged" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importierte Einheiten lassen sich nicht zusammenlegen"
+          }
+        }
+      }
+    },
+    "no Effort recorded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine Belastung aufgezeichnet"
+          }
+        }
+      }
+    },
+    "Choose a workout" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout auswählen"
+          }
+        }
+      }
+    },
+    "Pick an activity to begin recording heart rate, effort, peak, and average." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Aktivität. Dann werden Puls, Belastung, Höchstwert und Durchschnitt aufgezeichnet."
+          }
+        }
+      }
+    },
+    "Search workouts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts suchen"
+          }
+        }
+      }
+    },
+    "Notifications are off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitteilungen sind aus"
+          }
+        }
+      }
+    },
+    "Haptics" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibration"
+          }
+        }
+      }
+    },
+    "Choose which in-session cues buzz your wrist during a breathing session, timer, or workout." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle, wann der Whoop beim Atmen, bei Intervallen oder beim Workout vibriert."
+          }
+        }
+      }
+    },
+    "Breathing pacer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atemtakt"
+          }
+        }
+      }
+    },
+    "Buzz each inhale and exhale during a breathing or resonance session." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibriert bei jedem Ein- und Ausatmen."
+          }
+        }
+      }
+    },
+    "Interval timer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intervall-Timer"
+          }
+        }
+      }
+    },
+    "Buzz on each interval change." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibriert bei jedem Wechsel."
+          }
+        }
+      }
+    },
+    "Live Session cues" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise im Live-Training"
+          }
+        }
+      }
+    },
+    "Coaching buzzes during a live workout session." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibriert als Hinweis während eines Live-Trainings."
+          }
+        }
+      }
+    },
+    "Workout start & end" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start und Ende eines Workouts"
+          }
+        }
+      }
+    },
+    "A buzz confirms a workout starting and saving." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Vibration bestätigt Start und Speichern."
+          }
+        }
+      }
+    },
+    "Suppress auto-nudges overnight (10pm-7am)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachts keine automatischen Hinweise (22 bis 7 Uhr)."
+          }
+        }
+      }
+    },
+    "Add your age and sex below and we can show your Fitness Age." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trag unten Alter und Geschlecht ein, dann siehst du dein Fitness-Alter."
+          }
+        }
+      }
+    },
+    "1 more night of wear and we can show your Fitness Age." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch 1 Nacht tragen, dann siehst du dein Fitness-Alter."
+          }
+        }
+      }
+    },
+    "1 more night of wear, plus your age and sex below, and we can show your Fitness Age." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch 1 Nacht tragen und unten Alter und Geschlecht eintragen, dann siehst du dein Fitness-Alter."
+          }
+        }
+      }
+    },
+    "%lld more nights of wear and we can show your Fitness Age." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %lld Nächte tragen, dann siehst du dein Fitness-Alter."
+          }
+        }
+      }
+    },
+    "%lld more nights of wear, plus your age and sex below, and we can show your Fitness Age." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %lld Nächte tragen und unten Alter und Geschlecht eintragen, dann siehst du dein Fitness-Alter."
+          }
+        }
+      }
+    },
+    "Uncalibrated" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht kalibriert"
+          }
+        }
+      }
+    },
+    "No deep sleep detected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Tiefschlaf erkannt"
+          }
+        }
+      }
+    },
+    "No folder selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Ordner ausgewählt"
+          }
+        }
+      }
+    },
+    "Using NOOP's folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner der App wird benutzt"
+          }
+        }
+      }
+    },
+    "Daily 0-3 proxy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tageswert von 0 bis 3"
+          }
+        }
+      }
+    },
+    "Some variation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas unregelmäßig"
+          }
+        }
+      }
+    },
+    "More varied" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unregelmäßiger"
+          }
+        }
+      }
+    },
+    "No clear reading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine klare Messung"
+          }
+        }
+      }
+    },
+    "Estimated, updated weekly" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschätzt, wöchentlich neu"
+          }
+        }
+      }
+    },
+    "Streaming" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überträgt"
+          }
+        }
+      }
+    },
+    "Strenuous" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anstrengend"
+          }
+        }
+      }
+    },
+    "%@ %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld. %1$@"
+          }
+        }
+      }
+    },
     "Waking up and going to bed." : {
       "localizations" : {
         "de" : {
@@ -77790,7 +78520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schlafen gehen"
+            "value": "Ins Bett"
           }
         },
         "es": {
@@ -124156,7 +124886,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopple und verwalte die Bänder, von denen NOOP liest."
+            "value": "Verbinde und verwalte hier deine Bänder."
           }
         },
         "es": {
@@ -157693,7 +158423,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strap"
+            "value": "Whoop"
           }
         },
         "en": {
@@ -206016,7 +206746,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NOOP-Grenzen"
+            "value": "Grenzen der App"
           }
         },
         "es": {

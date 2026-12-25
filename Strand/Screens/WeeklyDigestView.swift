@@ -92,7 +92,8 @@ struct WeeklyDigestView: View {
                        // is byte-identical layout. The content is kept in its inner VStack(sectionGap=22)
                        // for pixel-identical spacing (the scaffold stack is 20pt), so the win is partial
                        // until those rows are promoted to direct children.
-                       lazy: true) {
+                       lazy: true,
+                       topBackground: liquidScaffoldSky()) {
             if repo.days.isEmpty {
                 ComingSoon(what: repo.loaded
                     ? "A weekly digest needs a few days of history. Wear your strap or import your WHOOP export in Data Sources."
@@ -129,6 +130,44 @@ extension WeeklyMetric {
     }
 }
 
+extension WeeklyFocalPoint {
+    /// The focal point in the current locale. `sentence` is the engine's English wording of the same
+    /// figures; whole phrases per direction, so no language gets a stitched half-English line.
+    var localizedSentence: String {
+        switch self {
+        case let .mover(metric, direction, magnitude, thisAvg, lastAvg, goodness):
+            let name = metric.localizedName
+            let base: String
+            if direction > 0 {
+                base = String(localized: "\(name): up \(magnitude) on last week (average \(thisAvg), was \(lastAvg)).")
+            } else if direction < 0 {
+                base = String(localized: "\(name): down \(magnitude) on last week (average \(thisAvg), was \(lastAvg)).")
+            } else {
+                base = String(localized: "\(name): same as last week (average \(thisAvg)).")
+            }
+            switch goodness {
+            case 1:  return String(localized: "\(base) A good sign.")
+            case -1: return String(localized: "\(base) Worth a look.")
+            default: return base
+            }
+        case .balance(.overreaching):
+            return String(localized: "Your Effort outpaced your Charge this week. Take it easier for a day or two.")
+        case .balance(.balanced):
+            return String(localized: "Effort and Charge tracked together this week.")
+        case .balance(.underloaded):
+            return String(localized: "You carried more Charge than you spent this week. There is room for more.")
+        case .balance(.insufficient):
+            return String(localized: "Not enough Effort and Charge days this week to compare them.")
+        case .earlyWeek:
+            return String(localized: "The week is still too short to compare with last week.")
+        case .sparseLastWeek:
+            return String(localized: "Last week has too few days with data to compare.")
+        case .steadyRest, .steady:
+            return String(localized: "A steady week: nothing moved much from last week.")
+        }
+    }
+}
+
 // MARK: - Shared content
 
 /// Compact, localized range shared by the standalone digest card and the Trends week navigator.
@@ -144,7 +183,7 @@ private func weeklyDigestShortDate(_ ymd: String) -> String {
                   String(localized: "Jul"), String(localized: "Aug"), String(localized: "Sep"),
                   String(localized: "Oct"), String(localized: "Nov"), String(localized: "Dec")]
     let name = (1...12).contains(month) ? months[month - 1] : "\(month)"
-    return "\(name) \(day)"
+    return String(localized: "\(name) \(day)")
 }
 
 /// The inner content shared by the card and the full screen. `compact` trims the
@@ -300,14 +339,14 @@ struct WeeklyDigestContent: View {
     @ViewBuilder
     private var detailCard: some View {
         let signals = secondarySignals
-        let hasFocal = !digest.focalPoints.isEmpty
+        let hasFocal = !digest.focus.isEmpty
         if hasFocal || !signals.isEmpty || !compact {
             NoopCard {
                 VStack(alignment: .leading, spacing: 14) {
                     if hasFocal {
                         VStack(alignment: .leading, spacing: 8) {
-                            ForEach(Array(digest.focalPoints.enumerated()), id: \.offset) { _, line in
-                                focalRow(line)
+                            ForEach(Array(digest.focus.enumerated()), id: \.offset) { _, point in
+                                focalRow(point.localizedSentence)
                             }
                         }
                     }

@@ -18,7 +18,8 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
     /// the eager `VStack` and its identical layout/scroll behaviour.
     var lazy: Bool = false
     /// Optional full-bleed view drawn behind the scroll content at the TOP of the screen (e.g. Today's
-    /// day-cycle scene). Defaults to nil so other screens stay on the flat canvas; nil renders nothing.
+    /// day-cycle scene). Nil keeps the flat canvas on the Mac and shows the shared sky on iOS, so every
+    /// iPhone page looks like Today.
     var topBackground: AnyView? = nil
     /// Optional element pinned to the header's trailing edge (e.g. the strap-battery badge on Today).
     /// Defaults to `EmptyView` via the convenience init below, so other screens are unaffected.
@@ -76,7 +77,11 @@ struct ScreenScaffold<Content: View, Trailing: View>: View {
         .background(alignment: .top) {
             ZStack(alignment: .top) {
                 StrandPalette.surfaceBase
+                #if os(iOS)
+                topBackground ?? liquidScaffoldSky()
+                #else
                 topBackground
+                #endif
             }
             .ignoresSafeArea()
         }
