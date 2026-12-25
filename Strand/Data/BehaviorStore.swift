@@ -96,7 +96,8 @@ final class BehaviorStore: ObservableObject {
         #if os(iOS)
         // An alarm that was never touched starts as a school-week plan, written out so every reader of
         // these keys sees the same one. It stays off until it is switched on.
-        if [K.alarmOn, K.alarmTime, K.alarmWeekdays].allSatisfy({ d.object(forKey: $0) == nil }) {
+        if d.object(forKey: K.alarmOn) == nil, d.object(forKey: K.alarmTime) == nil,
+           d.object(forKey: K.alarmWeekdays) == nil {
             d.set(6 * 60 + 50, forKey: K.alarmTime)
             d.set(Array(2...6), forKey: K.alarmWeekdays)
         }
