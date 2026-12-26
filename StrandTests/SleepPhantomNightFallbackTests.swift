@@ -151,4 +151,18 @@ final class SleepPhantomNightFallbackTests: XCTestCase {
         XCTAssertFalse(isCurrent(try at(25, 23, 59)))
         XCTAssertFalse(sleepNightIsCurrent(wakeTs: nil, now: now, calendar: calendar))
     }
+
+    /// Reported at 15:45 and again at 16:11: the banner still said "calculating" for a night the morning's
+    /// passes had already looked for. Once one has finished, a repeat says so instead.
+    func testARepeatedPassDoesNotPromiseTheNightAgain() {
+        func status(checked: Bool, inHand: Bool = false, calculating: Bool = true) -> SleepFreshnessStatus? {
+            resolveSleepFreshness(hasCurrentNight: inHand, morningReady: true, syncing: false,
+                                  calculating: calculating, checkedThisMorning: checked,
+                                  syncedSinceDayStart: true, syncFailed: false)
+        }
+        XCTAssertEqual(status(checked: false), .calculating)
+        XCTAssertEqual(status(checked: true), .rechecking)
+        XCTAssertNil(status(checked: true, inHand: true))
+        XCTAssertEqual(status(checked: true, calculating: false), .notDetected)
+    }
 }

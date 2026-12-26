@@ -2587,14 +2587,15 @@ struct SleepMarkCard: View {
 /// The "Syncing strap history…" note, shown only while a historical offload is running (#77). Owns the
 /// `LiveState` observation so the chunk count ticks without re-rendering the rest of the Sleep screen.
 enum SleepFreshnessStatus: Equatable {
-    case syncing, calculating, syncFailed, awaitingSync, notDetected
+    /// `rechecking`: a pass is running, but one already finished this morning without finding the night.
+    case syncing, calculating, rechecking, syncFailed, awaitingSync, notDetected
 }
 
 /// Pure priority ladder behind the Sleep status banner. "Missing" is deliberately held until morning so
 /// opening Sleep during the night does not claim a still-in-progress night was missed.
 func resolveSleepFreshness(hasCurrentNight: Bool, morningReady: Bool, syncing: Bool,
-                           calculating: Bool, syncedSinceDayStart: Bool,
-                           syncFailed: Bool) -> SleepFreshnessStatus? {
+                           calculating: Bool, checkedThisMorning: Bool = false,
+                           syncedSinceDayStart: Bool, syncFailed: Bool) -> SleepFreshnessStatus? {
     if syncing { return .syncing }
     // #2108: a night already in hand outranks .calculating. It used to sit below, so `hasCurrentNight`
     // could only silence the missing-night states and a finished night was structurally unable to
@@ -2603,7 +2604,9 @@ func resolveSleepFreshness(hasCurrentNight: Bool, morningReady: Bool, syncing: B
     // than no note, and one that is always on is read by nobody the day it matters. .syncing stays
     // above, because data still arriving can genuinely change what is shown.
     if hasCurrentNight { return nil }
-    if calculating { return .calculating }
+    // Every sync starts another pass, so "calculating" alone could stand all day over a night that earlier
+    // passes had already looked for and not found.
+    if calculating { return checkedThisMorning ? .rechecking : .calculating }
     if !morningReady { return nil }
     if syncFailed { return .syncFailed }
     return syncedSinceDayStart ? .notDetected : .awaitingSync
@@ -2639,6 +2642,9 @@ private struct SleepFreshnessNote: View {
             morningReady: calendar.component(.hour, from: now) >= 6,
             syncing: live.backfilling,
             calculating: intelligence.computing || calculationQueued,
+            checkedThisMorning: RescoreBackgroundScheduler.lastCompletedAt.map {
+                calendar.isDate($0, inSameDayAs: now) && calendar.component(.hour, from: $0) >= 6
+            } ?? false,
             syncedSinceDayStart: (live.lastSyncedAt ?? 0) >= start.timeIntervalSince1970,
             syncFailed: live.lastSyncError != nil
         )
@@ -2649,6 +2655,10 @@ private struct SleepFreshnessNote: View {
             DataPendingNote(title: "Calculating last night's sleep…",
                             message: "Your strap history is in. NOOP is detecting and staging the night now.",
                             symbol: "waveform.path.ecg")
+        case .rechecking:
+            DataPendingNote(title: "Last night's sleep hasn't been found yet",
+                            message: "NOOP is checking again right now. An older night below is the last one it found.",
+                            symbol: "moon.zzz")
         case .syncFailed:
             DataPendingNote(title: "Last night's sleep hasn't synced",
                             message: "The history sync stopped before it finished. Keep the strap nearby and try Sync again.",

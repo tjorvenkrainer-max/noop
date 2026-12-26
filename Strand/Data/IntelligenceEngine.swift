@@ -2123,6 +2123,11 @@ final class IntelligenceEngine: ObservableObject {
         // already staged from raw (idempotent) and for imported nights (raw never dense). This MUST run
         // before the scoring loop so the healed stages flow into Rest/recovery this same pass.
         let editedRows = await repo.selfHealEditedStages(from: windowStart, to: now)
+        // Nights earlier passes stored, minus the deleted ones: see `StoredNight`.
+        let deletedWindows = repo.dismissedSleepWindows()
+        let storedNights = ((try? await store.sleepSessions(deviceId: computedId, from: windowStart,
+                                                            to: now, limit: 4000)) ?? [])
+            .filter { s in !deletedWindows.contains { s.startTs < $0.end && $0.start < s.endTs } }
         var cycleCandidates: [(owner: String, priority: Int)] = regDevices
             .map { device in
                 let priority: Int
@@ -2220,6 +2225,14 @@ final class IntelligenceEngine: ObservableObject {
             let editsByStart = Dictionary(dayEditedRows.map { ($0.startTs, $0) }, uniquingKeysWith: { a, _ in a })
             var daily = sleepEditedDaily(night.daily, detected: night.cachedSleep, editsByStart: editsByStart,
                                          habitualMidsleepSec: habitualMidsleepSec)
+            if night.cachedSleep.isEmpty, (daily.totalSleepMin ?? 0) <= 0 {
+                daily = StoredNight.restored(
+                    daily, from: StoredNight.blocks(storedNights, endingOn: daily.day, offsetSec: tzOffset),
+                    offsetSec: tzOffset, habitualMidsleepSec: habitualMidsleepSec)
+                if (daily.totalSleepMin ?? 0) > 0 {
+                    diagnosticSink?("sleep day=\(daily.day) kept the stored night: this pass detected none", nil)
+                }
+            }
             daily = DayCycleIntelligenceIntegration.applying(physiologicalSteps, to: daily)
             daily = Self.recomputeRecoveryDaily(daily, nightlySkinTempC: night.nightlySkin,
                                                baselines: baselines2)

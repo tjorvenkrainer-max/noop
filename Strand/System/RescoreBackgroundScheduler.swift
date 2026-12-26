@@ -35,6 +35,14 @@ enum RescoreBackgroundScheduler {
     static let owedKey = "noop.rescoreOwed"
     /// Seconds the last COMPLETED pass took. Only ever written by a pass that reached the end.
     static let lastPassSecondsKey = "noop.rescoreLastPassSeconds"
+    /// When a pass last reached the end (unix seconds). Survives a restart, like the duration beside it.
+    static let lastCompletedAtKey = "noop.rescoreLastCompletedAt"
+
+    /// Nil until a pass has ever finished.
+    static var lastCompletedAt: Date? {
+        let ts = UserDefaults.standard.double(forKey: lastCompletedAtKey)
+        return ts > 0 ? Date(timeIntervalSince1970: ts) : nil
+    }
 
     /// Identifies the MOST RECENT debt, so a pass can tell its own from someone else's (#1681).
     ///
@@ -146,6 +154,7 @@ enum RescoreBackgroundScheduler {
         if seconds.isFinite, seconds > 0 {
             UserDefaults.standard.set(seconds, forKey: lastPassSecondsKey)
         }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastCompletedAtKey)
         return settled
     }
 
