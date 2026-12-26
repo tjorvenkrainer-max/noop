@@ -2,10 +2,11 @@
 
 ## Kurzfassung
 
-**Beste .ipa:** https://github.com/tjorvenkrainer-max/noop/releases/download/testing-latest/NOOP-ios-unsigned-v12.1.0.ipa
-(gebaut aus Commit 4bb642a, Branch `startseite-nachthimmel`; `testing-latest` wird vom nächsten Testbau ersetzt. Bleibende Vorversion: `tjorven-1` aus f31eb78)
+**Installiert:** Stand 16fb278 (26.12.2026, 01:11). 2344 App-Tests liefen ohne Fehler, 2 davon wurden übersprungen.
 
-**Fertig:** Die Aufgaben 1 bis 7 sind programmiert und als iPhone-App gebaut. 2324 App-Tests liefen ohne Fehler, 2 davon wurden übersprungen.
+**Noch nicht gebaut und nicht getestet:** alles nach 0e6b2a0, also der Ring um die Belastung, der Wecker bis zum Doppeltippen und das Tagebuch im Menü „Alltag“. GitHub Actions nimmt seit dem 26.12.2026, 01:16 keine Läufe mehr an („Actions has been disabled for this repository“). Die Ursache ist offen, in den Einstellungen steht „Allow all actions“.
+
+**Download:** `testing-latest` enthält gerade keine iPhone-Datei, der alte Link geht deshalb nicht.
 
 **Ungetestet:** Alles, was ein Gerät braucht: Bluetooth, WHOOP-Uhr, beide Wecker, der Kurzbefehl, AltStore und das Aussehen der neuen Karten. Ob es wirklich funktioniert, kannst nur du feststellen.
 
@@ -36,12 +37,13 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - **Watch und Whoop füllen sich die Lücken:** Hat der Whoop eine Nacht nicht oder mindestens 60 Minuten weniger als die Watch, gilt die ganze Nacht der Watch, sonst immer der Whoop. Von Hand korrigierte Nächte bleiben. Watch-HRV (SDNN) fließt nie in die Whoop-Reihe (RMSSD), deshalb gibt es für eine reine Watch-Nacht keine Erholung. (`WatchNight.swift`)
 - **Kurzbefehl:** Ein Textbaustein statt Schleifen, siehe `KURZBEFEHL.md`. Das alte Format geht weiter.
 - **Wecker:** Eigene Seite fürs iPhone (`AlarmPlanView.swift`): nächster Wecker, „Morgen auslassen“, „Nur morgen andere Uhrzeit“, Plan pro Wochentag. Ausnahmen gelten pro Datum (`AlarmExceptions.swift`) und verfallen von selbst. Vorgabe ohne frühere Einstellung: Mo bis Fr 6:50, ausgeschaltet. Klingeln am iPhone ist aus, das macht die Uhr-App.
-- **Whoop-Wecker mit Reserve:** Meldet das Band 10 Sekunden nach der Weckzeit keinen eigenen Alarm, lässt die laufende App es vibrieren (sechsmal, alle 8 Sekunden). Doppelt aufs Band tippen oder die App öffnen beendet das.
+- **Whoop-Wecker mit Reserve:** Meldet das Band 10 Sekunden nach der Weckzeit keinen eigenen Alarm, lässt die laufende App es vibrieren. Meldet es ihn, macht die App 30 Sekunden später weiter. Sie vibriert alle 6 Sekunden, bis jemand doppelt aufs Band tippt oder die App öffnet, höchstens 10 Minuten. Bricht Bluetooth ab, pausiert das nur. Auf der Wecker-Seite lässt sich das mit „Wecker ausprobieren“ testen.
 - **Schlafenszeichen:** Jeden Tag 21:00, einstellbar. Die Mitteilung hält iOS bereit, die Vibration schickt die laufende App, höchstens 30 Minuten zu spät. Ersetzt die Erinnerung, die aus Weckzeit und Schlafziel berechnet war. (`BedtimeSignal.swift`)
 - **„Protokoll teilen“:** Der Knopf wartete ohne Anzeige auf alle Messreihen der letzten zwei Wochen. Jetzt zeigt er „Wird vorbereitet…“, wartet höchstens 5 Sekunden und meldet einen Fehler. Dass genau das die Ursache war, ist nicht bewiesen.
-- **Kurzes Tagebuch:** Fünf Fragen unter Mehr > Erweitert, gespeichert wie im ausführlichen Tagebuch. Der Vergleich mit der Erholung erscheint ab 5 Nächten mit und 5 ohne.
+- **Kurzes Tagebuch:** Fünf Fragen unter Mehr > Alltag und hinter dem Plus, gespeichert wie im ausführlichen Tagebuch. Der Vergleich mit der Erholung erscheint ab 5 Nächten mit und 5 ohne.
+- **Ring um die Belastung:** Voll bei 100. Der hellere Abschnitt zeigt das Ziel des Tages aus der Erholung (`EffortTarget.swift`, dieselben Bereiche wie in der gekoppelten Ansicht). Ohne Erholung für den Tag gibt es kein Ziel.
 - **Sonst:** Name „Tjorvens App“ (Bundle-ID unverändert, sonst gingen die Daten verloren), Mond-Symbol, kürzeres Menü mit „Erweitert“, Wochenrückblick, Widget „Schlaf und Erholung“, Nachtbild auf allen Seiten im dunklen Modus.
-- **Geprüft:** 2344 App-Tests ohne Fehler, 2 übersprungen (Lauf 51859583680 auf Intel, dort ohne App-Fenster, weil dem Rechner die Grafik fehlt). Seiten im Simulator angeschaut. Danach nur noch eine doppelte Zeile im Wochenrückblick entfernt.
+- **Geprüft:** 2344 App-Tests ohne Fehler, 2 übersprungen (Lauf 51859583680 auf Intel, dort ohne App-Fenster, weil dem Rechner die Grafik fehlt). Seiten im Simulator angeschaut. Das gilt für den Stand 989aff1, die Änderungen danach sind ungeprüft.
 - **Ungeprüft:** Vibration, Wecker und 21-Uhr-Zeichen am echten Whoop, Kurzbefehl mit echten Watch-Daten.
 - Neue Texte gibt es nur auf Englisch und Deutsch, Android ist nicht nachgezogen. Die Prüfungen dafür (`i18n_audit`, Paritäts-Liste) sind deshalb rot.
 
@@ -71,4 +73,5 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - Die .ipa fordert wie das Original HealthKit an. Daran habe ich nichts geändert, und die neuen Funktionen brauchen es nicht.
 
 ## Nächster Schritt
+- Sobald GitHub Actions wieder läuft: App-Tests und iPhone-Bau, den Ring im Simulator anschauen, dann die .ipa bauen.
 - Testliste am Gerät durchgehen und Ergebnisse hier eintragen.
