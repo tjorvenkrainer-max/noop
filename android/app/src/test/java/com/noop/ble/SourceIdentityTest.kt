@@ -16,9 +16,9 @@ import org.junit.Test
  */
 class SourceIdentityTest {
 
-    private fun row(id: String, brand: String, peripheralId: String?) = PairedDeviceRow(
+    private fun row(id: String, brand: String, peripheralId: String?, status: String = "paired") = PairedDeviceRow(
         id = id, brand = brand, model = "m", nickname = null, peripheralId = peripheralId,
-        sourceKind = "liveBLE", capabilities = "hr", status = "paired", addedAt = 0L, lastSeenAt = 0L,
+        sourceKind = "liveBLE", capabilities = "hr", status = status, addedAt = 0L, lastSeenAt = 0L,
     )
 
     private val ring = row("oura-abc", "Oura", "AA:BB:CC:DD:EE:01")
@@ -89,5 +89,24 @@ class SourceIdentityTest {
         val legacy = row(WhoopBleClient.DEFAULT_DEVICE_ID, "", "AA:BB:CC:DD:EE:03")
         assertEquals(WhoopBleClient.DEFAULT_DEVICE_ID,
             SourceIdentity.resolve("AA:BB:CC:DD:EE:03", listOf(legacy), currentId = "oura-abc"))
+    }
+
+    /**
+     * One strap paired twice: both rows carry its address. The active row is the one the scoring reads, so
+     * it keeps the samples even though the seeded row is older.
+     */
+    @Test
+    fun `a re-paired strap is attributed to the active row`() {
+        val address = "AA:BB:CC:DD:EE:02"
+        val seeded = row(WhoopBleClient.DEFAULT_DEVICE_ID, "WHOOP", address)
+        val repaired = row("whoop-123", "WHOOP", address, status = "active")
+        assertNull(SourceIdentity.resolve(address, listOf(seeded, repaired), currentId = "whoop-123"))
+        assertEquals("whoop-123",
+            SourceIdentity.resolve(address, listOf(seeded, repaired), currentId = WhoopBleClient.DEFAULT_DEVICE_ID))
+        // With neither active, a removed row does not win over one that is still paired.
+        val removed = row(WhoopBleClient.DEFAULT_DEVICE_ID, "WHOOP", address, status = "archived")
+        assertEquals("whoop-123", SourceIdentity.resolve(address, listOf(removed, strap), currentId = "oura-abc"))
+        assertEquals(WhoopBleClient.DEFAULT_DEVICE_ID,
+            SourceIdentity.resolve(address, listOf(removed), currentId = "oura-abc"))
     }
 }

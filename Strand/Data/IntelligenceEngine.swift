@@ -755,6 +755,37 @@ final class IntelligenceEngine: ObservableObject {
         UserDefaults.standard.set(false, forKey: Self.timestampHealPendingKey)
     }
 
+    /// Told when a fold removed a registry row, so the observable device list drops it too.
+    var onDeviceRowsFolded: (() -> Void)?
+
+    /// Bring together what one strap recorded under several registry rows (`SameStrapFold`). A day is scored
+    /// from exactly one device id, so recordings split across two ids for the same strap cost whole nights.
+    ///
+    /// Only once the surviving row is the active one: `BLEManager` settles that together with its own write
+    /// id, and moving rows earlier would leave the live writer filing new ones under the id being emptied.
+    /// Every slice commits on its own, so an interrupted fold continues in the next pass.
+    private func foldSameStrapRecordings(store: WhoopStore) async {
+        let registry = DeviceRegistryStore(dbQueue: store.registryWriter)
+        guard let rows = try? registry.all(), let plan = SameStrapFold.plan(rows: rows),
+              rows.first(where: { $0.status == .active })?.id == plan.target else { return }
+        var moved = 0
+        var paceMark = DispatchTime.now().uptimeNanoseconds
+        do {
+            for source in plan.sources {
+                while let step = try await store.moveOldestRawSlice(from: source, to: plan.target) {
+                    moved += step
+                    await RescoreBackgroundScheduler.paceIfBackgrounded(since: &paceMark)
+                }
+                try await store.finishSameStrapFold(from: source, to: plan.target)
+            }
+            diagnosticSink?("strap entries: \(plan.sources.count) duplicate(s) of the active strap folded in, "
+                            + "\(moved) recorded row(s) moved", nil)
+            onDeviceRowsFolded?()
+        } catch {
+            diagnosticSink?("strap entries: fold stopped after \(moved) row(s), continues in the next pass, \(error)", nil)
+        }
+    }
+
     /// Compute on-device scores for each of the last `maxDays` that actually has raw HR data.
     /// Personal baselines (HRV / resting HR) are folded from the imported history, so even the first
     /// live night can be scored against your norm.
@@ -797,6 +828,7 @@ final class IntelligenceEngine: ObservableObject {
             }
         }
         guard let store = await repo.storeHandle() else { note = String(localized: "No on-device store yet."); return }
+        await foldSameStrapRecordings(store: store)   // before the fingerprint, so moved rows are not "new data" twice
         guard let hrvCfg = Baselines.metricCfg["hrv"],
               let rhrCfg = Baselines.metricCfg["resting_hr"],
               let respCfg = Baselines.metricCfg["resp"],

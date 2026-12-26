@@ -241,12 +241,14 @@ final class SourceCoordinator: ObservableObject {
     }
 
     /// Apply the WHOOP targeting for the now-active WHOOP `id`. Always sets the preferred peripheral
-    /// (nil for the legacy "my-whoop" → connect to any WHOOP, unchanged). Re-points the sample deviceId
-    /// ONLY for a non-legacy WHOOP — the seeded "my-whoop" keeps the bootstrap-set id, so the single-
-    /// WHOOP path never calls `setActiveDeviceId`. Records `activeWhoopId` for future change detection.
+    /// (nil for the legacy "my-whoop" → connect to any WHOOP, unchanged). On the first activation of a
+    /// session the seeded "my-whoop" keeps the bootstrap-set id, so the single-WHOOP path never calls
+    /// `setActiveDeviceId`. Every later change re-points it, the seeded row included: switching back to it
+    /// used to leave new samples under the row just left, out of reach of that day's scoring.
+    /// Records `activeWhoopId` for future change detection.
     private func pointWhoop(at id: String, peripheralId: String?) {
         setWhoopPreferredPeripheral(peripheralId)
-        if id != "my-whoop" {
+        if id != "my-whoop" || activeWhoopId != nil {
             setWhoopActiveDeviceId(id)
         }
         activeWhoopId = id

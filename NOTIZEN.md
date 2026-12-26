@@ -44,6 +44,8 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - **Ring um die Belastung:** Voll bei 100. Der hellere Abschnitt zeigt das Ziel des Tages aus der Erholung (`EffortTarget.swift`, dieselben Bereiche wie in der gekoppelten Ansicht). Ohne Erholung für den Tag gibt es kein Ziel.
 - **Schlaf-Seite:** Steht dort eine ältere Nacht, heißt es jetzt „Nacht auf Fr. 25. Dez.“ statt „letzte Nacht geschlafen“ (`sleepNightIsCurrent` in `SleepView.swift`).
 - **Gespeicherte Nacht bleibt erhalten:** Findet eine spätere Auswertung desselben Tages keinen Schlaf mehr, übernimmt der Tag die schon gespeicherte Nacht (`StoredNight.swift`). Vorher zeigte die Schlaf-Seite 8h 33m, im Diagramm und in den Werten fehlte die Nacht. Warum die spätere Auswertung sie nicht mehr findet, ist offen, dafür braucht es das Protokoll.
+- **Warum Nächte fehlten (gefunden am 26.12.2026):** Der Whoop stand zweimal in der App, beide Einträge mit derselben Bluetooth-Kennung (neu gekoppelt im Dezember). Neue Werte landeten beim alten Eintrag, die Auswertung las nur den aktiven. Im Protokoll sah jede der 49 Auswertungen des Tages deshalb dieselben 3687 Pulswerte. Jetzt gehen neue Werte an den aktiven Eintrag (`SourceIdentity.swift`), und die App führt die Einträge selbst zusammen: Der älteste bleibt, die Messwerte der anderen ziehen in Zwei-Stunden-Schritten um (`SameStrapFold.swift`). Zwei Whoops mit verschiedener Kennung bleiben getrennt. Auf Android sind nur die Zuordnung und die Abfrage unten nachgezogen, nicht das Zusammenführen.
+- **Auswertung schneller:** Eine Auswertung dauerte rund 4 Minuten, an diesem Tag zusammen über 3 Stunden. Vermutlich ging die meiste Zeit in eine einzige Abfrage, die pro Tag alle Herzschläge durchging. Mit dem passenden Index braucht sie am Backup vom 29.11. unter 1 ms statt 210 ms. Auf dem iPhone noch nicht gemessen.
 - **Hinweis „wird berechnet“:** War am selben Morgen schon eine Auswertung fertig und hat keine Nacht gefunden, steht dort „noch kein Schlaf erkannt, die App prüft gerade nochmal“.
 - **Sonst:** Name „Tjorvens App“ (Bundle-ID unverändert, sonst gingen die Daten verloren), Mond-Symbol, kürzeres Menü mit „Erweitert“, Wochenrückblick, Widget „Schlaf und Erholung“, Nachtbild auf allen Seiten im dunklen Modus.
 - **Geprüft:** 2344 App-Tests ohne Fehler, 2 übersprungen (Lauf 51859583680 auf Intel, dort ohne App-Fenster, weil dem Rechner die Grafik fehlt). Seiten im Simulator angeschaut. Das gilt für den Stand 989aff1, die Änderungen danach sind ungeprüft.
@@ -74,6 +76,9 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - Paket-Tests (Lauf 51712343049): WhoopProtocol, StrandAnalytics, StrandImport, OuraProtocol, PolarProtocol und Backfill sind grün. WhoopStore, StrandDesign, NoopLocalAccess und SleepBench bekamen in vier Anläufen keinen Mac und sind ungeprüft. SleepPSG war in einem früheren Lauf grün.
 - In `tools-python` ist ein Test rot: Für „frühere Nacht“ fehlen weitere Sprachen. Gewollt sind nur Englisch und Deutsch.
 - Die .ipa fordert wie das Original HealthKit an. Daran habe ich nichts geändert, und die neuen Funktionen brauchen es nicht.
+
+## Tests ohne GitHub
+- WhoopStore und StrandAnalytics laufen auch auf Linux: offizielles Swift-Paket (Docker-Image `swift:6.1-noble`) und ein SQLite mit `SQLITE_ENABLE_SNAPSHOT`, siehe `docs/BUILD.md`. Stand 26.12.2026: 644 Tests in WhoopStore ohne Fehler, StrandAnalytics ebenfalls ohne Fehler. Die App selbst (SwiftUI, Bluetooth) lässt sich so nicht bauen, dort ist nur die Schreibweise geprüft.
 
 ## Nächster Schritt
 - Sobald GitHub Actions wieder läuft: App-Tests und iPhone-Bau, den Ring im Simulator anschauen, dann die .ipa bauen.

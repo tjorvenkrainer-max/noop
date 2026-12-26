@@ -81,7 +81,7 @@ internal const val DAY_STREAM_FINGERPRINT_SQL =
         "'e' || (SELECT COUNT(*) FROM event WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to) || " +
         "':' || (SELECT COALESCE(MAX(ts), 0) FROM event WHERE deviceId = :deviceId AND ts >= :from AND ts <= :to) || " +
         "'|w5' || rr.w5 || '|w7' || rr.w7 || '|w4h' || rr.w4h || " +
-        "'|ownerTagged' || EXISTS(SELECT 1 FROM rrInterval WHERE deviceId = :deviceId AND srcChannel IN (5, 6, 7)) || " +
+        "'|ownerTagged' || EXISTS(SELECT 1 FROM rrInterval WHERE +deviceId = :deviceId AND srcChannel IN (5, 6, 7)) || " +
         "'|registry' || COALESCE((SELECT QUOTE(brand) || ':' || QUOTE(model) FROM pairedDevice WHERE id = :deviceId), 'absent') " +
         "FROM (SELECT COUNT(CASE WHEN srcChannel IS NULL OR srcChannel <> 2 THEN 1 END) AS rc, " +
         "COALESCE(MAX(CASE WHEN srcChannel IS NULL OR srcChannel <> 2 THEN ts END), 0) AS rm, " +
@@ -197,7 +197,7 @@ internal const val FIRST_SCORABLE_WHOOP5_RR_SQL =
     SCORABLE_WHOOP5_CHANNELS + " AND (tsSuspect IS NULL OR tsSuspect <> 1)"
 
 internal const val HAS_WHOOP5_RR_SOURCE_SQL =
-    "SELECT EXISTS(SELECT 1 FROM rrInterval WHERE deviceId = :deviceId AND srcChannel IN (5, 6, 7))"
+    "SELECT EXISTS(SELECT 1 FROM rrInterval WHERE +deviceId = :deviceId AND srcChannel IN (5, 6, 7))"
 
 internal const val LEGACY_WHOOP5_RR_WITHHELD_SQL =
     "SELECT EXISTS(SELECT 1 FROM rrInterval WHERE deviceId = :deviceId " +

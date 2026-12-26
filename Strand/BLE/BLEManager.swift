@@ -1482,6 +1482,7 @@ public final class BLEManager: NSObject, ObservableObject {
         // its own concurrency).
         let registry = DeviceRegistryStore(dbQueue: store.registryWriter)
         self.registryStore = registry
+        settleSameStrapRows(registry: registry)   // before the active id is read below
         seedLastSyncFromActiveStrap(registry: registry)
         if let activeId = try? registry.activeDeviceId(), !activeId.isEmpty {
             // #1881: adopt the active id ONLY when the active device is a WHOOP. This is the line the
@@ -2149,6 +2150,29 @@ public final class BLEManager: NSObject, ObservableObject {
         return false
     }
 
+    /// One strap, one active registry row. Re-pairing leaves a second row with the same Bluetooth address, and
+    /// a strap that answers to two ids files its nights under one while the scoring reads the other. The
+    /// surviving row is made active here and the live writers follow in the same turn; the recordings under
+    /// the duplicates move at the start of the next scoring pass (`IntelligenceEngine`). See `SameStrapFold`.
+    ///
+    /// Runs when the store opens and on every connect, so a strap re-paired mid-session is settled by its
+    /// next connect. Does nothing on an install whose straps each have one row.
+    private func settleSameStrapRows(registry: DeviceRegistryStore) {
+        guard let rows = try? registry.all(), let plan = SameStrapFold.plan(rows: rows) else { return }
+        let wasActive = rows.first(where: { $0.status == .active })?.id
+        do {
+            try registry.activateFoldTarget(plan)
+        } catch {
+            log("Strap registered \(plan.sources.count + 1) times: the entries could not be settled, \(error)")
+            return
+        }
+        setActiveDeviceId(plan.target)
+        guard wasActive != plan.target else { return }
+        log("Strap registered \(plan.sources.count + 1) times: the oldest entry keeps it, the others are folded in")
+        // Deferred like the serial adoption: the observers may rebuild the connection this callback runs in.
+        Task { @MainActor [weak self] in self?.onSerialIdentityAdopted?(plan.target) }
+    }
+
     /// Attribute this connection to the strap that ACTUALLY connected, not to whatever device is active
     /// (#1881). Resolves the registry row whose `peripheralId` matches the connected peripheral and
     /// re-points `deviceId` + the in-flight `Collector`/`Backfiller`/router to it.
@@ -2171,7 +2195,9 @@ public final class BLEManager: NSObject, ObservableObject {
     /// one. The genuinely wrong case is two WHOOPs where A's tail lands on B — a pre-existing hazard of
     /// `setActiveDeviceId`, which the coordinator already calls on a WHOOP→WHOOP switch.
     private func adoptSourceIdentity(for peripheral: CBPeripheral) {
-        guard let registry = registryStore, let rows = try? registry.all() else { return }
+        guard let registry = registryStore else { return }
+        settleSameStrapRows(registry: registry)
+        guard let rows = try? registry.all() else { return }
         guard let resolved = SourceIdentity.resolve(address: peripheral.identifier.uuidString,
                                                     rows: rows, currentId: deviceId) else { return }
         log("Attributing this link to \(resolved) — the strap that connected, not the active device (#1881)")

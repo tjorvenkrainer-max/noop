@@ -22,6 +22,10 @@ public enum SourceIdentity {
     ///     if it does, re-pointing the strap's id at it would be the very bug this prevents.
     ///   • the matched row is already the current id → nil, so there is no write on the common path.
     ///
+    /// One strap can be registered twice: re-pairing writes a second row with the address the seeded row had
+    /// already adopted. The ACTIVE row wins then, because that is the id the scoring reads. Taking the first
+    /// row instead filed whole nights under the seeded id while every day was scored from the active one.
+    ///
     /// Matching is case-insensitive because the two platforms disagree about case: Apple stores an uppercase
     /// `CBPeripheral.identifier.uuidString`, Android an uppercase MAC — but neither is guaranteed by the OS,
     /// and a row written by an older build may carry either.
@@ -31,10 +35,13 @@ public enum SourceIdentity {
         guard let address, !address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return nil
         }
-        guard let row = rows.first(where: {
+        let matches = rows.filter {
             guard let pid = $0.peripheralId else { return false }
             return pid.caseInsensitiveCompare(address) == .orderedSame
-        }) else { return nil }
+        }
+        guard let row = matches.first(where: { $0.status == .active })
+                ?? matches.first(where: { $0.status == .paired })
+                ?? matches.first else { return nil }
         guard isWhoop(row), row.id != currentId else { return nil }
         return row.id
     }

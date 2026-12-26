@@ -10,9 +10,10 @@ import XCTest
 /// written by both paths under one id, contamination there cannot be separated after the fact.
 final class SourceIdentityTests: XCTestCase {
 
-    private func row(_ id: String, _ brand: String, _ peripheralId: String?) -> PairedDevice {
+    private func row(_ id: String, _ brand: String, _ peripheralId: String?,
+                     _ status: DeviceStatus = .paired) -> PairedDevice {
         PairedDevice(id: id, brand: brand, model: "m", peripheralId: peripheralId,
-                     sourceKind: .liveBLE, capabilities: [.hr], status: .paired,
+                     sourceKind: .liveBLE, capabilities: [.hr], status: status,
                      addedAt: 0, lastSeenAt: 0)
     }
 
@@ -74,5 +75,22 @@ final class SourceIdentityTests: XCTestCase {
         let legacy = row("my-whoop", "", "AA:BB:CC:DD:EE:03")
         XCTAssertEqual(SourceIdentity.resolve(address: "AA:BB:CC:DD:EE:03",
                                               rows: [legacy], currentId: "oura-abc"), "my-whoop")
+    }
+
+    /// One strap paired twice: both rows carry its address. The active row is the one the scoring reads, so
+    /// it keeps the samples even though the seeded row is older.
+    func testARepairedStrapIsAttributedToTheActiveRow() {
+        let address = "AA:BB:CC:DD:EE:02"
+        let seeded = row("my-whoop", "WHOOP", address)
+        let repaired = row("whoop-123", "WHOOP", address, .active)
+        XCTAssertNil(SourceIdentity.resolve(address: address, rows: [seeded, repaired], currentId: "whoop-123"))
+        XCTAssertEqual(SourceIdentity.resolve(address: address, rows: [seeded, repaired],
+                                              currentId: "my-whoop"), "whoop-123")
+        // With neither active, a removed row does not win over one that is still paired.
+        let removed = row("my-whoop", "WHOOP", address, .archived)
+        XCTAssertEqual(SourceIdentity.resolve(address: address, rows: [removed, strap],
+                                              currentId: "oura-abc"), "whoop-123")
+        XCTAssertEqual(SourceIdentity.resolve(address: address, rows: [removed],
+                                              currentId: "oura-abc"), "my-whoop")
     }
 }

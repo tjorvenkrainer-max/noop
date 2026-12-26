@@ -101,6 +101,16 @@ extension WhoopStore {
         }
     }
 
+    /// Whether a device (`:d`) has any WHOOP 5 beat at all, over its whole history.
+    ///
+    /// The unary plus is the point. Without it SQLite walks the `(deviceId, ts, …)` key, and on a WHOOP 4.0,
+    /// where the answer is always no, proving it visits every beat the strap ever recorded. With it the
+    /// `srcChannel` index answers in one lookup. The day fingerprint asks once per scored day, and on a
+    /// six-week 4.0 history that was most of a pass with nothing left to score. Pinned by
+    /// `RrSourceProbePlanTests`.
+    static let hasWhoop5RRSQL =
+        "EXISTS(SELECT 1 FROM rrInterval WHERE +deviceId = :d AND srcChannel IN (5, 6, 7))"
+
     /// Shared by RR reads and consumers whose cached/union reads must obey the same owner policy.
     public func isWhoop5RRSource(deviceId: String, unlabelledAliasOfWhoop5: Bool = false) async throws -> Bool {
         try syncRead { try Self.isWhoop5RRSource(db: $0, deviceId: deviceId,
@@ -119,8 +129,8 @@ extension WhoopStore {
         var tagged = false
         if knownFamily == nil && !nonWhoop {
             tagged = try Bool.fetchOne(db, sql: """
-                SELECT EXISTS(SELECT 1 FROM rrInterval WHERE deviceId = ? AND srcChannel IN (5, 6, 7))
-                """, arguments: [deviceId]) ?? false
+                SELECT \(Self.hasWhoop5RRSQL)
+                """, arguments: ["d": deviceId]) ?? false
             // Re-pairing can leave legacy rows under the canonical alias while callers still hold
             // that old ID. Resolve its active strap here so sleep edits and ordinary reads agree.
             // Physical owners and confirmed WHOOP 4 history never inherit another strap's policy.

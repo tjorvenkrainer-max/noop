@@ -27,12 +27,19 @@ object SourceIdentity {
      *    does, re-pointing the strap's id at it would be the very bug this prevents.
      *  - the matched row is already the current id -> null, so there is no write on the common path.
      *
+     * One strap can be registered twice: re-pairing writes a second row with the address the seeded row had
+     * already adopted. The ACTIVE row wins then, because that is the id the scoring reads. Taking the first
+     * row instead filed whole nights under the seeded id while every day was scored from the active one.
+     *
      * Matching is case-insensitive because the two platforms disagree about case (an Apple UUID string vs an
      * Android MAC), and neither is guaranteed by the OS.
      */
     fun resolve(address: String?, rows: List<PairedDeviceRow>, currentId: String): String? {
         if (address.isNullOrBlank()) return null
-        val row = rows.firstOrNull { it.peripheralId?.equals(address, ignoreCase = true) == true }
+        val matches = rows.filter { it.peripheralId?.equals(address, ignoreCase = true) == true }
+        val row = matches.firstOrNull { it.status == "active" }
+            ?: matches.firstOrNull { it.status == "paired" }
+            ?: matches.firstOrNull()
             ?: return null
         if (!isWhoop(row) || row.id == currentId) return null
         return row.id
