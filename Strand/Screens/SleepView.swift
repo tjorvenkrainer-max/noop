@@ -529,6 +529,8 @@ struct SleepView: View {
     @ViewBuilder
     private func restHero(_ model: SleepModel) -> some View {
         let night = heroNight(model)
+        // An older night stays up until today's is in, so it says which night it is instead of "last night".
+        let current = sleepNightIsCurrent(wakeTs: night.session.endTs)
         let score = performanceScore(for: night)
         VStack(spacing: 0) {
             Text("Sleep")
@@ -558,6 +560,9 @@ struct SleepView: View {
                 .padding(.top, 8)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(String(localized: "Sleep performance \(Int(score.rounded())) of 100, \(sleepScoreWord(score))"))
+                if !current {
+                    nightToText(night).padding(.top, 4)
+                }
             } else {
                 VStack(spacing: NoopMetrics.space1) {
                     CountUpText(
@@ -566,9 +571,13 @@ struct SleepView: View {
                         font: StrandFont.number(42),
                         color: Color.white.opacity(0.96)
                     )
-                    Text("asleep last night")
-                        .font(StrandFont.subhead)
-                        .foregroundStyle(Color.white.opacity(0.72))
+                    if current {
+                        Text("asleep last night")
+                            .font(StrandFont.subhead)
+                            .foregroundStyle(Color.white.opacity(0.72))
+                    } else {
+                        nightToText(night)
+                    }
                 }
                 .padding(.top, 14)
                 .padding(.bottom, 4)
@@ -588,6 +597,15 @@ struct SleepView: View {
                 .padding(.bottom, 6)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Names an older night by the day it ended on, e.g. "Night to Fri, Dec 25".
+    private func nightToText(_ night: Night) -> some View {
+        let day = Date(timeIntervalSince1970: TimeInterval(night.session.endTs))
+            .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(AppLanguage.activeLocale))
+        return Text("Night to \(day)")
+            .font(StrandFont.subhead)
+            .foregroundStyle(Color.white.opacity(0.72))
     }
 
     /// Fixed night-scene band behind Sleep scroll content — same ScreenScaffold.topBackground pattern
@@ -2591,6 +2609,13 @@ func resolveSleepFreshness(hasCurrentNight: Bool, morningReady: Bool, syncing: B
     return syncedSinceDayStart ? .notDetected : .awaitingSync
 }
 
+/// Whether a night is the one "last night" means: it ended today. The status banner and the hero caption
+/// both read this, so the page cannot call a night current in one place and still missing in the other.
+func sleepNightIsCurrent(wakeTs: Int?, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+    guard let wakeTs else { return false }
+    return calendar.isDate(Date(timeIntervalSince1970: TimeInterval(wakeTs)), inSameDayAs: now)
+}
+
 /// Explicit state for the expected current night. Older sleep can remain available underneath, but it is
 /// never left to impersonate today's result while a sync, calculation, or failed detection is unresolved.
 private struct SleepFreshnessNote: View {
@@ -2602,9 +2627,7 @@ private struct SleepFreshnessNote: View {
         let calendar = Calendar.current
         let now = Date()
         let start = calendar.startOfDay(for: now)
-        let current = latestWakeTs.map {
-            calendar.isDate(Date(timeIntervalSince1970: TimeInterval($0)), inSameDayAs: now)
-        } ?? false
+        let current = sleepNightIsCurrent(wakeTs: latestWakeTs, now: now, calendar: calendar)
         // AppModel intentionally waits two quiet seconds after HISTORY_COMPLETE before starting the
         // scoring pass. Treat that debounce as calculation too; otherwise the banner can flash the final
         // "wasn't detected" verdict between sync completion and `intelligence.computing` becoming true.

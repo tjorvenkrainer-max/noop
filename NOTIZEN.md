@@ -4,7 +4,7 @@
 
 **Installiert:** Stand 16fb278 (26.12.2026, 01:11). 2344 App-Tests liefen ohne Fehler, 2 davon wurden übersprungen.
 
-**Noch nicht gebaut und nicht getestet:** alles nach 0e6b2a0, also der Ring um die Belastung, der Wecker bis zum Doppeltippen und das Tagebuch im Menü „Alltag“. GitHub Actions nimmt seit dem 26.12.2026, 01:16 keine Läufe mehr an („Actions has been disabled for this repository“). Die Ursache ist offen, in den Einstellungen steht „Allow all actions“.
+**Noch nicht gebaut und nicht getestet:** alles nach 0e6b2a0, also der Ring um die Belastung, der Wecker bis zum Doppeltippen und das Tagebuch im Menü „Alltag“. GitHub Actions nimmt seit dem 26.12.2026, 01:16 keine Läufe mehr an („Actions has been disabled for this repository“). Auf der Actions-Seite steht als Grund die Menge der Läufe. Wer das Projekt verwaltet, darf sie dort wieder einschalten. Danach nur noch nötige Läufe starten.
 
 **Download:** `testing-latest` enthält gerade keine iPhone-Datei, der alte Link geht deshalb nicht.
 
@@ -42,6 +42,7 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - **„Protokoll teilen“:** Der Knopf wartete ohne Anzeige auf alle Messreihen der letzten zwei Wochen. Jetzt zeigt er „Wird vorbereitet…“, wartet höchstens 5 Sekunden und meldet einen Fehler. Dass genau das die Ursache war, ist nicht bewiesen.
 - **Kurzes Tagebuch:** Fünf Fragen unter Mehr > Alltag und hinter dem Plus, gespeichert wie im ausführlichen Tagebuch. Der Vergleich mit der Erholung erscheint ab 5 Nächten mit und 5 ohne.
 - **Ring um die Belastung:** Voll bei 100. Der hellere Abschnitt zeigt das Ziel des Tages aus der Erholung (`EffortTarget.swift`, dieselben Bereiche wie in der gekoppelten Ansicht). Ohne Erholung für den Tag gibt es kein Ziel.
+- **Schlaf-Seite:** Steht dort eine ältere Nacht, heißt es jetzt „Nacht auf Fr. 25. Dez.“ statt „letzte Nacht geschlafen“ (`sleepNightIsCurrent` in `SleepView.swift`).
 - **Sonst:** Name „Tjorvens App“ (Bundle-ID unverändert, sonst gingen die Daten verloren), Mond-Symbol, kürzeres Menü mit „Erweitert“, Wochenrückblick, Widget „Schlaf und Erholung“, Nachtbild auf allen Seiten im dunklen Modus.
 - **Geprüft:** 2344 App-Tests ohne Fehler, 2 übersprungen (Lauf 51859583680 auf Intel, dort ohne App-Fenster, weil dem Rechner die Grafik fehlt). Seiten im Simulator angeschaut. Das gilt für den Stand 989aff1, die Änderungen danach sind ungeprüft.
 - **Ungeprüft:** Vibration, Wecker und 21-Uhr-Zeichen am echten Whoop, Kurzbefehl mit echten Watch-Daten.

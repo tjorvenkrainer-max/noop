@@ -131,4 +131,24 @@ final class SleepPhantomNightFallbackTests: XCTestCase {
         XCTAssertEqual(resolveSleepFreshness(hasCurrentNight: false, morningReady: true, syncing: false,
                                               calculating: false, syncedSinceDayStart: false, syncFailed: false), .awaitingSync)
     }
+
+    /// The hero said "asleep last night" over yesterday's night while the banner above it was still
+    /// calculating today's. Both now ask this one question.
+    func testOnlyANightThatEndedTodayIsLastNight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Vienna"))
+        func at(_ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: day,
+                                                             hour: hour, minute: minute)))
+        }
+        let now = try at(26, 15, 45)
+        func isCurrent(_ wake: Date) -> Bool {
+            sleepNightIsCurrent(wakeTs: Int(wake.timeIntervalSince1970), now: now, calendar: calendar)
+        }
+        XCTAssertTrue(isCurrent(try at(26, 0, 5)))
+        XCTAssertTrue(isCurrent(try at(26, 11)))
+        XCTAssertFalse(isCurrent(try at(25, 11, 12)))
+        XCTAssertFalse(isCurrent(try at(25, 23, 59)))
+        XCTAssertFalse(sleepNightIsCurrent(wakeTs: nil, now: now, calendar: calendar))
+    }
 }
