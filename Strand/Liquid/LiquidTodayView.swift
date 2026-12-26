@@ -719,16 +719,37 @@ struct LiquidTodayView: View {
             Rectangle().fill(StrandPalette.hairline).frame(height: 1)
                 .padding(.top, 20)
                 .padding(.bottom, 16)
-            HStack(alignment: .top, spacing: NoopMetrics.space3) {
+            HStack(spacing: NoopMetrics.space3) {
                 heroFigure("HRV", hrvRead.value, "ms", source: hrvRead.source, key: "hrv")
                 heroFigure(String(localized: "Resting HR"), restingHrRead.value, "bpm", source: restingHrRead.source, key: "rhr")
-                // #45: on the wearer's own Effort scale, like every other Effort read-out.
-                heroFigure(String(localized: "Effort"), text: effortText(effortStrain(displayDay)), "",
-                           source: strapName, key: HeroRingMetric.effort)
+                heroEffort
             }
         }
         .padding(20)
         .background(NoopPanelSurface(cornerRadius: 24, elevated: true, surfaceOpacity: cardOpacity))
+    }
+
+    /// The target stands on the shown day's own Charge, never on one carried over from an earlier night.
+    private var heroEffort: some View {
+        let effort = effortStrain(displayDay)
+        let target = EffortTarget.band(recovery: displayDay?.recovery)
+        return NavigationLink(value: TabRoute.metric(HeroRingMetric.effort)) {
+            VStack(spacing: 3) {
+                // #45: on the wearer's own Effort scale, like every other Effort read-out.
+                EffortRing(effort: effort, target: target, text: effortText(effort))
+                Text("Effort").font(StrandFont.caption).foregroundStyle(StrandPalette.textSecondary)
+                if let target {
+                    let ends = EffortTarget.ends(target, scale: effortScale)
+                    Text("Target \(ends.low) to \(ends.high)")
+                        .font(StrandFont.footnote).foregroundStyle(StrandPalette.textTertiary)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(LiquidPressStyle())
+        .accessibilityElement(children: .combine)
     }
 
     private var chargeTint: Color {

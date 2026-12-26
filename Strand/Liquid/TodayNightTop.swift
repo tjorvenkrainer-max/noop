@@ -34,6 +34,46 @@ enum TodayFigure {
     }
 }
 
+/// The day's Effort in a ring that is full at 100. A lighter stretch marks the Effort that suits today's
+/// Charge, so it shows both how much was done and how much is a good idea.
+struct EffortRing: View {
+    /// The stored 0–100 Effort.
+    let effort: Double?
+    let target: ClosedRange<Double>?
+    /// The figure in the middle, on the wearer's own scale.
+    let text: String
+
+    private static let width: CGFloat = 7
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(StrandPalette.hairlineStrong, lineWidth: Self.width)
+            if let target {
+                arc(target.lowerBound, target.upperBound, cap: .butt)
+                    .foregroundStyle(StrandPalette.effortBright.opacity(0.42))
+            }
+            if let effort, effort > 0 {
+                arc(0, effort, cap: .round).foregroundStyle(StrandPalette.effortColor)
+            }
+            Text(verbatim: text)
+                .font(StrandFont.rounded(21, weight: .semibold))
+                .foregroundStyle(StrandPalette.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, Self.width + 4)
+        }
+        .padding(Self.width / 2)
+        .frame(width: 74, height: 74)
+    }
+
+    private func arc(_ from: Double, _ to: Double, cap: CGLineCap) -> some View {
+        Circle()
+            .trim(from: min(max(from / 100, 0), 1), to: min(max(to / 100, 0), 1))
+            .stroke(style: StrokeStyle(lineWidth: Self.width, lineCap: cap))
+            .rotationEffect(.degrees(-90))
+    }
+}
+
 /// Last night in one glance: hours slept, the distance to the goal, and how the night went.
 struct NightHeadlineView: View {
     let night: NightHeadline?
