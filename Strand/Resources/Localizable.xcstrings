@@ -961,12 +961,32 @@
         }
       }
     },
-    "If the strap does not buzz by itself, the app makes it buzz at the wake time. A double tap on the strap stops that." : {
+    "At the wake time the strap buzzes again and again until you quickly tap it twice, for 10 minutes at most. It has to be connected for that." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn der Whoop nicht von selbst vibriert, lässt ihn die App zur Aufwachzeit vibrieren. Doppelt auf den Whoop tippen beendet das."
+            "value" : "Zur Aufwachzeit vibriert der Whoop immer wieder, bis du zweimal schnell darauf tippst, höchstens 10 Minuten. Dafür muss er verbunden sein."
+          }
+        }
+      }
+    },
+    "Stop buzzing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vibrieren stoppen"
+          }
+        }
+      }
+    },
+    "Try the alarm" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wecker ausprobieren"
           }
         }
       }

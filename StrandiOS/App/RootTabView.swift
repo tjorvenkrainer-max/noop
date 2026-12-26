@@ -242,9 +242,12 @@ struct RootTabView: View {
                 withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.24)) { selectedTab = 0 }
                 router.requestedDestination = nil
             case .journal:
-                // The #627 Today journal widget opens the journal through the quick-action Journal sheet
-                // (InsightsView), matching the FAB's "Log journal" action. Calm sheet easing.
-                withAnimation(Self.sheetEase) { quickAction = .journal }
+                // The #627 Today journal widget opens the journal through the quick-action Journal sheet,
+                // matching the FAB's "Log journal" action. A tap on an earlier day needs the full journal:
+                // the short one only knows last night and tonight. Calm sheet easing.
+                let earlierDay = (router.pendingJournalDayOffset ?? 0) > 0
+                if !earlierDay { router.pendingJournalDayOffset = nil }
+                withAnimation(Self.sheetEase) { quickAction = earlierDay ? .fullJournal : .journal }
                 router.requestedDestination = nil
             case nil:
                 break
@@ -385,6 +388,8 @@ struct RootTabView: View {
         case .workout:
             quickScreen(WorkoutsView())
         case .journal:
+            quickScreen(QuickJournalView())
+        case .fullJournal:
             quickScreen(InsightsView())
         case .breathe:
             quickScreen(BreathingView())
@@ -466,6 +471,7 @@ struct RootTabView: View {
                            topBackground: liquidScaffoldSky()) {
                 moreSection("Everyday", "Everyday") {
                     MoreRow("Alarms", "alarm.fill", .alarms)
+                    MoreRow("Journal", "square.and.pencil", .quickJournal)
                     MoreRow("Live", "waveform.path.ecg", .live)
                     MoreRow("Workouts", "figure.run", .workouts)
                     MoreRow("Health", "heart.text.square.fill", .health)
@@ -487,7 +493,6 @@ struct RootTabView: View {
                 }
                 // Everything used rarely. Nothing is dropped, it is only folded away at first.
                 moreSection("Advanced", "Advanced") {
-                    MoreRow("Journal", "square.and.pencil", .quickJournal)
                     MoreRow("Intelligence", "brain.head.profile", .intelligence)
                     MoreRow("Lift Log", "dumbbell.fill", .liftLog)
                     MoreRow("Lab Book", "books.vertical.fill", .labBook)
@@ -679,7 +684,7 @@ private struct MoreRow: View {
 /// The destinations the centre FAB can present. `.menu` is the action sheet itself; the rest
 /// route to existing screens. `Identifiable` so it drives `.sheet(item:)`.
 private enum QuickAction: Int, Identifiable {
-    case menu, live, workout, journal, breathe
+    case menu, live, workout, journal, fullJournal, breathe
     var id: Int { rawValue }
 }
 

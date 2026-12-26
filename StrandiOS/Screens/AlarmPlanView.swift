@@ -338,12 +338,11 @@ struct AlarmPlanView: View {
                     .font(StrandFont.headline)
                     .foregroundStyle(StrandPalette.textPrimary)
                 StrapAlarmStatusRow()
-                Text("If the strap does not buzz by itself, the app makes it buzz at the wake time. A double tap on the strap stops that.")
+                Text("At the wake time the strap buzzes again and again until you quickly tap it twice, for 10 minutes at most. It has to be connected for that.")
                     .font(StrandFont.footnote)
                     .foregroundStyle(StrandPalette.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button { model.buzzStrapOnce() } label: { Text("Buzz strap") }
-                    .buttonStyle(NoopButtonStyle(.secondary, fullWidth: true))
+                WakeBuzzButton()
             }
         }
     }
@@ -397,5 +396,22 @@ struct AlarmPlanView: View {
         var calendar = Calendar.current
         calendar.locale = AppLanguage.activeLocale
         return calendar.standaloneWeekdaySymbols[day - 1]
+    }
+}
+
+/// Starts the wake buzz on the spot, so the double tap can be tried by day, and stops one that is running.
+/// A view of its own: the live state changes every second and must not redraw the page.
+private struct WakeBuzzButton: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var live: LiveState
+
+    var body: some View {
+        Button {
+            if !model.stopWakeBuzz() { model.startWakeBuzz() }
+        } label: {
+            Text(model.wakeBuzzRunning ? "Stop buzzing" : "Try the alarm")
+        }
+        .buttonStyle(NoopButtonStyle(model.wakeBuzzRunning ? .primary : .secondary, fullWidth: true))
+        .disabled(!live.connected && !model.wakeBuzzRunning)
     }
 }

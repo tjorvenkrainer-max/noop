@@ -252,6 +252,10 @@ final class AppModel: ObservableObject {
     /// The wake time the app still has to back up with a buzz of its own.
     private var wakeBuzzDue: Date?
     private var wakeBuzzTask: Task<Void, Never>?
+    /// Whether the strap is being buzzed awake right now, for the alarm page's stop button.
+    @Published private(set) var wakeBuzzRunning = false
+    /// No wake buzz is planned before this moment: the strap has already seen to that wake time.
+    private var wakeHandledUntil = Date.distantPast
     #endif
 
     init() {
@@ -326,7 +330,7 @@ final class AppModel: ObservableObject {
             // user still gets woken; no-op on macOS / when wrist alerts are off.
             AppModel.postSmartAlarm()
             #if os(iOS)
-            self.wakeBuzzDue = nil   // the strap did it by itself
+            self.strapReportedAlarm()
             #endif
             self.applySmartAlarm()
         }
@@ -1750,6 +1754,12 @@ final class AppModel: ObservableObject {
     private static let wakeBuzzGrace: TimeInterval = 10
     /// How late the app still buzzes for a wake time, for a strap that was out of range.
     private static let wakeBuzzWindow: TimeInterval = 10 * 60
+    /// A wake buzz nobody answers ends after this long, so a strap left on the table does not run empty.
+    static let wakeBuzzLimit: TimeInterval = 10 * 60
+    /// The pause between two wake buzzes. The strap needs a quiet moment to notice the double tap.
+    private static let wakeBuzzPause: TimeInterval = 6
+    /// Room for the strap's own alarm pattern before the app carries on.
+    private static let strapAlarmPattern: TimeInterval = 30
 
     /// The bedtime signal replaces the reminder that was derived from the wake time, so the evening has one.
     private func startStrapSignals() {
@@ -1783,8 +1793,19 @@ final class AppModel: ObservableObject {
             let expired = now >= due.addingTimeInterval(Self.wakeBuzzWindow)
             guard ready || expired else { return }
             wakeBuzzDue = nextAlarm(from: now)
-            if !expired { startWakeBuzz() }
+            if !expired {
+                live.append(log: Self.stamped("Wake: the strap reported no alarm of its own, buzzing it from the app"))
+                startWakeBuzz()
+            }
         }
+    }
+
+    /// The strap buzzed by itself. Its pattern ends on its own, so the app carries on until a double tap.
+    private func strapReportedAlarm(now: Date = Date()) {
+        // A strap clock a moment ahead reports before the wake time, which must not count as the next one.
+        wakeHandledUntil = now.addingTimeInterval(120)
+        wakeBuzzDue = nil
+        startWakeBuzz(after: Self.strapAlarmPattern)
     }
 
     /// A wake time that has come but was not buzzed yet stays due. Everything else follows the settings.
@@ -1795,28 +1816,37 @@ final class AppModel: ObservableObject {
             return
         }
         if let due = wakeBuzzDue, due <= now, now < due.addingTimeInterval(Self.wakeBuzzWindow) { return }
-        wakeBuzzDue = nextAlarm(from: now)
+        wakeBuzzDue = nextAlarm(from: max(now, wakeHandledUntil))
     }
 
-    private func startWakeBuzz() {
-        live.append(log: Self.stamped("Wake: the strap reported no alarm of its own, buzzing it from the app"))
+    /// Buzz again and again until a double tap, the app being opened, or the limit. A dropped link only
+    /// pauses it.
+    func startWakeBuzz(after delay: TimeInterval = 0) {
         wakeBuzzTask?.cancel()
+        wakeBuzzRunning = true
+        let end = Date().addingTimeInterval(delay + Self.wakeBuzzLimit)
         wakeBuzzTask = Task { [weak self] in
-            for _ in 0..<6 {
-                guard let self, !Task.isCancelled, self.live.connected else { break }
-                self.ble.buzzStrapOnce()
-                try? await Task.sleep(nanoseconds: 8_000_000_000)
+            if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+            while !Task.isCancelled, Date() < end {
+                guard let self else { return }
+                if self.live.connected { self.ble.buzzStrapOnce() }
+                try? await Task.sleep(nanoseconds: UInt64(Self.wakeBuzzPause * 1_000_000_000))
             }
-            if !Task.isCancelled { self?.wakeBuzzTask = nil }
+            guard !Task.isCancelled, let self else { return }
+            self.live.append(log: Self.stamped("Wake: no double tap within the limit, buzzing ended"))
+            self.wakeBuzzTask = nil
+            self.wakeBuzzRunning = false
         }
     }
 
     /// Stop the wake buzz. Returns whether there was one.
     @discardableResult
-    private func stopWakeBuzz() -> Bool {
-        defer { wakeBuzzTask = nil }
-        wakeBuzzTask?.cancel()
-        return wakeBuzzTask != nil
+    func stopWakeBuzz() -> Bool {
+        guard let task = wakeBuzzTask else { return false }
+        task.cancel()
+        wakeBuzzTask = nil
+        wakeBuzzRunning = false
+        return true
     }
 
     /// Opening the app is proof of being awake, so a wake buzz that is running or still due ends.
@@ -1912,6 +1942,7 @@ final class AppModel: ObservableObject {
         #if os(iOS)
         if stopWakeBuzz() {
             live.append(log: Self.stamped("Double-tap → wake buzz stopped"))
+            lastDoubleTapAt = Date()   // a repeat of the same tap must not run the configured action
             return
         }
         #endif
