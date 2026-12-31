@@ -4,7 +4,7 @@
 
 **Installiert:** Stand 16fb278 (26.12.2026, 01:11). 2344 App-Tests liefen ohne Fehler, 2 davon wurden übersprungen.
 
-**Noch nicht gebaut und nicht getestet:** alles nach 0e6b2a0, also der Ring um die Belastung, der Wecker bis zum Doppeltippen und das Tagebuch im Menü „Alltag“. GitHub Actions nimmt seit dem 26.12.2026, 01:16 keine Läufe mehr an („Actions has been disabled for this repository“). Auf der Actions-Seite steht als Grund die Menge der Läufe. Wer das Projekt verwaltet, darf sie dort wieder einschalten. Danach nur noch nötige Läufe starten.
+**Gebaut am 31.12.2026, noch nicht installiert:** Stand 3d378ef, mit Ring um die Belastung, Wecker bis zum Doppeltippen, Tagebuch im Menü „Alltag“, Zusammenlegen doppelter Whoop-Einträge und schnellerer Auswertung. 2350 App-Tests ohne Fehler, 2 übersprungen (Lauf 52878686136, `macos-26-intel`). Heute, Schlaf und Wecker im Simulator angeschaut. Am echten Whoop ist nichts davon geprüft. Offen: `Tools/parity_ledger.py` meldet eine Abweichung in der Kotlin/Swift-Buchführung (`test-only-callsite|Packages/StrandAnalytics`), für die iPhone-App ohne Folgen.
 
 **Download:** `testing-latest` enthält gerade keine iPhone-Datei, der alte Link geht deshalb nicht.
 
@@ -81,5 +81,5 @@ Klappt die Uhr oder der Offline-Speicher nicht, teile das Protokoll aus der Uhr-
 - WhoopStore und StrandAnalytics laufen auch auf Linux: offizielles Swift-Paket (Docker-Image `swift:6.1-noble`) und ein SQLite mit `SQLITE_ENABLE_SNAPSHOT`, siehe `docs/BUILD.md`. Stand 26.12.2026: 644 Tests in WhoopStore ohne Fehler, StrandAnalytics ebenfalls ohne Fehler. Die App selbst (SwiftUI, Bluetooth) lässt sich so nicht bauen, dort ist nur die Schreibweise geprüft.
 
 ## Nächster Schritt
-- Sobald GitHub Actions wieder läuft: App-Tests und iPhone-Bau, den Ring im Simulator anschauen, dann die .ipa bauen.
+- Nach der Installation prüfen: Gibt es nur noch einen Whoop unter „Geräte“, und sind die älteren Nächte da?
 - Testliste am Gerät durchgehen und Ergebnisse hier eintragen.
