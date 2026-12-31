@@ -26,7 +26,7 @@ jobs:
       - name: Build
         run: |
           xcodebuild -scheme NOOPiOS -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/dd ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet build
+            -derivedDataPath build/dd ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -jobs 3 -quiet build
       - name: Screenshots
         run: |
           set -x
